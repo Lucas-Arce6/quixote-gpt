@@ -5,17 +5,32 @@ from dataclasses import dataclass
 import pytest
 import torch
 
-from minigpt.config import BigramConfig, TrainConfig, split_overrides, with_overrides
+from minigpt.config import (
+    BigramConfig,
+    GPTConfig,
+    TrainConfig,
+    split_overrides,
+    with_overrides,
+)
 from minigpt.device import pick_device
 
 
 def test_defaults():
     train = TrainConfig()
-    assert (train.steps, train.batch_size, train.block_size) == (5000, 64, 256)
+    assert (train.steps, train.batch_size) == (5000, 64)
     assert (train.lr, train.weight_decay, train.eval_every) == (1e-3, 0.0, 250)
     assert (train.seed, train.device) == (0, "auto")
     bigram = BigramConfig()
     assert (bigram.smoothing, bigram.sample_letters, bigram.temperature) == (1.0, 300, 1.0)
+    assert bigram.block_size == 256
+
+
+def test_gpt_defaults():
+    """El "baby GPT" de nanoGPT: 6 bloques, 6 cabezas, 384 de ancho, 256 letras de memoria."""
+    gpt = GPTConfig()
+    assert (gpt.block_size, gpt.n_layer, gpt.n_head, gpt.n_embd) == (256, 6, 6, 384)
+    assert gpt.dropout == 0.2
+    assert gpt.head_size == 64  # cada cabeza se queda con 384 / 6 del ancho
 
 
 def test_overrides_parse_types():
@@ -37,11 +52,21 @@ def test_overrides_parse_types():
         (BigramConfig, "smoothing=0", "smoothing"),
         (BigramConfig, "temperature=0", "temperature"),
         (BigramConfig, "sample_letters=0", "sample_letters"),
+        (BigramConfig, "block_size=0", "block_size"),
+        (GPTConfig, "n_layer=0", "n_layer"),
+        (GPTConfig, "block_size=0", "block_size"),
+        (GPTConfig, "dropout=1", "dropout"),
+        (GPTConfig, "dropout=-0.1", "dropout"),
     ],
 )
 def test_invalid_values_explain(kind, pair, knob):
     with pytest.raises(ValueError, match=knob):
         with_overrides(kind(), [pair])
+
+
+def test_heads_must_split_the_width_evenly():
+    with pytest.raises(ValueError, match=r"n_head.*384.*5"):
+        with_overrides(GPTConfig(), ["n_head=5"])
 
 
 def test_pair_without_equals_explains():
@@ -54,6 +79,15 @@ def test_split_sends_each_knob_home():
     assert split_overrides(pairs, TrainConfig, BigramConfig) == [
         ["lr=0.1", "steps=10"],
         ["smoothing=0.5"],
+    ]
+
+
+@pytest.mark.parametrize("model_box", [GPTConfig, BigramConfig])
+def test_block_size_lives_in_one_box(model_box):
+    """`block_size` es la memoria del modelo: está en su caja y no en la del entrenamiento."""
+    assert split_overrides(["block_size=128", "lr=0.1"], TrainConfig, model_box) == [
+        ["lr=0.1"],
+        ["block_size=128"],
     ]
 
 
@@ -82,7 +116,7 @@ def test_knob_in_two_boxes_is_refused():
 
     @dataclass(frozen=True)
     class ModelConfig:
-        block_size: int = 256
+        lr: float = 0.1
 
-    with pytest.raises(TypeError, match=r'"block_size".*TrainConfig.*ModelConfig'):
+    with pytest.raises(TypeError, match=r'"lr".*TrainConfig.*ModelConfig'):
         split_overrides([], TrainConfig, ModelConfig)

@@ -6,8 +6,12 @@ como en los otros proyectos:
     python proyectos/p04_minigpt/bigram_demo.py --set lr=0.02 --set smoothing=0.1
 
 Hay una caja de perillas por tema: `TrainConfig` (cómo se entrena: pasos, tanda, velocidad de
-aprendizaje) y `BigramConfig` (lo propio del bigrama). `split_overrides` reparte cada
-`campo=valor` a la caja que lo tiene.
+aprendizaje), `BigramConfig` (lo propio del bigrama) y `GPTConfig` (la forma del mini-GPT).
+`split_overrides` reparte cada `campo=valor` a la caja que lo tiene.
+
+`block_size` (cuántas letras tiene cada pedazo) vive en la caja del modelo y no en la del
+entrenamiento: para el GPT es su memoria, lo más lejos que puede mirar atrás, y las tandas tienen
+que ser de ese mismo largo. Si estuviera en dos cajas, `--set` cambiaría una sola.
 """
 
 from dataclasses import dataclass, fields, replace
@@ -21,7 +25,6 @@ class TrainConfig:
 
     steps: int = 5000  # cuántas tandas se corrigen
     batch_size: int = 64  # cuántos pedazos de libro por tanda
-    block_size: int = 256  # cuántas letras tiene cada pedazo (lo más lejos que se mira atrás)
     lr: float = 1e-3  # el tamaño del paso al corregir: grande aprende rápido pero se pasa
     weight_decay: float = 0.0  # cuánto se achican los pesos en cada paso (freno a memorizar)
     eval_every: int = 250  # cada cuántos pasos se toma el simulacro
@@ -29,7 +32,7 @@ class TrainConfig:
     device: str = "auto"  # "auto" (la GPU si hay), "cpu" o "cuda"
 
     def __post_init__(self) -> None:
-        for name in ("steps", "batch_size", "block_size", "eval_every"):
+        for name in ("steps", "batch_size", "eval_every"):
             _require(getattr(self, name) >= 1, name, "un entero de 1 para arriba", self)
         _require(self.lr > 0, "lr", "mayor que 0", self)
         _require(self.weight_decay >= 0, "weight_decay", "0 o más", self)
@@ -46,11 +49,53 @@ class BigramConfig:
     smoothing: float = 1.0
     sample_letters: int = 300  # cuántas letras escribe al final para ver cómo suena
     temperature: float = 1.0  # menos de 1, más prudente; más de 1, más alocado
+    # Cuántas letras tiene cada pedazo de las tandas. Al bigrama le da igual (mira una sola
+    # letra), pero así sus tandas y su vara son iguales a las del GPT.
+    block_size: int = 256
 
     def __post_init__(self) -> None:
         _require(self.smoothing > 0, "smoothing", "mayor que 0", self)
         _require(self.sample_letters >= 1, "sample_letters", "un entero de 1 para arriba", self)
         _require(self.temperature > 0, "temperature", "mayor que 0", self)
+        _require(self.block_size >= 1, "block_size", "un entero de 1 para arriba", self)
+
+
+@dataclass(frozen=True)
+class GPTConfig:
+    """La forma del mini-GPT. De fábrica, el "baby GPT" de nanoGPT: unos 10,8 millones de números.
+
+    El vocabulario (cuántas letras distintas hay) no es una perilla: sale del libro.
+    """
+
+    block_size: int = 256  # la memoria: cuántas letras puede mirar para atrás (unas 45 palabras)
+    n_layer: int = 6  # cuántos bloques apilados (cuántas veces se pregunta y se piensa)
+    n_head: int = 6  # cuántas cabezas de atención por bloque, cada una mira por su lado
+    n_embd: int = 384  # el ancho: cuántos números describen a cada letra mientras se piensa
+    dropout: float = 0.2  # qué parte se tapa al azar mientras entrena (freno a memorizar)
+
+    def __post_init__(self) -> None:
+        for name in ("block_size", "n_layer", "n_head", "n_embd"):
+            _require(getattr(self, name) >= 1, name, "un entero de 1 para arriba", self)
+        _require(0 <= self.dropout < 1, "dropout", "de 0 a menos de 1", self)
+        if self.n_embd % self.n_head:
+            raise ValueError(
+                f'"n_head" tiene que repartir el ancho en partes iguales: n_embd={self.n_embd} '
+                f"no se divide en {self.n_head} cabezas. Probá con un n_head que divida a "
+                f"{self.n_embd} (por ejemplo {_divisors_near(self.n_embd, self.n_head)})."
+            )
+
+    @property
+    def head_size(self) -> int:
+        """Cuántos números del ancho le tocan a cada cabeza."""
+        return self.n_embd // self.n_head
+
+
+def _divisors_near(width: int, wanted: int) -> str:
+    """Los divisores de `width` más cercanos a `wanted`, para sugerir un n_head que ande."""
+    divisors = sorted(
+        (d for d in range(1, width + 1) if width % d == 0), key=lambda d: abs(d - wanted)
+    )
+    return " o ".join(str(d) for d in sorted(divisors[:2]))
 
 
 def _require(ok: bool, name: str, rule: str, cfg: object) -> None:

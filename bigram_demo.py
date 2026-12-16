@@ -76,7 +76,7 @@ def run_book(
 
     def judge(model) -> Score:
         return evaluate(
-            model.to(device), splits.val, train_cfg.batch_size, train_cfg.block_size, device
+            model.to(device), splits.val, train_cfg.batch_size, bigram_cfg.block_size, device
         )
 
     unigram = Unigram.from_ids(splits.train, vocab.size, bigram_cfg.smoothing)
@@ -99,7 +99,7 @@ def run_book(
         )
 
     learned = LearnedBigram(vocab.size)
-    history = train(learned, splits, train_cfg, on_eval=report)
+    history = train(learned, splits, train_cfg, block_size=bigram_cfg.block_size, on_eval=report)
     scores["bigrama aprendido"] = history[-1].val
     say(f"  ({decimal(history[-1].seconds, 1)} s)")
 

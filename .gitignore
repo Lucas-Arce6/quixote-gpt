@@ -1,0 +1,11 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Lo que generan los programas (se regenera)
+checkpoints/
+runs/
+build/

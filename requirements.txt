@@ -1,0 +1,11 @@
+# Versiones fijas: las mismas con las que se entrenó y se midió todo (Python 3.13).
+# PyTorch: en la compu de Lucas va la de CUDA (2.15.0+cu132), que se instala desde el índice de
+# PyTorch como en el requirements.txt del taller:
+#   --extra-index-url https://download.pytorch.org/whl/cu132
+torch==2.15.0
+numpy==2.5.5
+matplotlib==3.11.2
+
+# Para desarrollar: tests y formato.
+pytest==9.2.0
+ruff==0.17.6

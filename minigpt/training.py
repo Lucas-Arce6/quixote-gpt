@@ -42,7 +42,13 @@ def train(
     cfg: TrainConfig,
     on_eval: Callable[[EvalPoint], None] | None = None,
 ) -> list[EvalPoint]:
-    """Entrena `model` con el estudio y devuelve las mediciones del simulacro."""
+    """Entrena `model` con el estudio y devuelve las mediciones del simulacro.
+
+    La semilla fija las tandas (con su propio generador) y todo lo que el modelo sortee mientras
+    entrena, como el dropout (con la semilla general de torch). Los pesos iniciales se sortean al
+    construir el modelo, antes de llegar acá: el programa fija la semilla antes de construirlo.
+    """
+    torch.manual_seed(cfg.seed)
     device = pick_device(cfg.device)
     model.to(device).train()
     optimizer = torch.optim.AdamW(model.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay)

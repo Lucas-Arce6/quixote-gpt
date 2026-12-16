@@ -99,3 +99,20 @@ def test_demo_survives_cp1252_stdout(books_dir, monkeypatch):
     fake = io.TextIOWrapper(io.BytesIO(), encoding="cp1252", errors="strict")
     monkeypatch.setattr(sys, "stdout", fake)
     assert run(books_dir, "--book", "quijote-es", "--set", "sample_letters=400") == 0
+
+
+def test_drawn_table_is_what_came_after(books_dir):
+    """En el libro de mentira la "q" (de "quietly") siempre va con "u": la planilla dice 100 de 100."""
+    from minigpt.books import BOOKS, load_book
+    from minigpt.config import BigramConfig, TrainConfig
+
+    cfg = TrainConfig(steps=1, batch_size=4, block_size=16, eval_every=1, device="cpu")
+    result = bigram_demo.run_book(
+        BOOKS["quixote-en"],
+        load_book("quixote-en", books_dir),
+        cfg,
+        BigramConfig(sample_letters=1),
+        say=lambda *args: None,
+    )
+    q, u = result.vocab.encode("qu").tolist()
+    assert result.table[q, u].item() == 1.0

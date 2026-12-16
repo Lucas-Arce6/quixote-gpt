@@ -82,9 +82,17 @@ def split_overrides(pairs: list[str], *kinds: type) -> list[list[str]]:
     """Reparte los "campo=valor" entre varias cajas de perillas, según el nombre del campo.
 
     Devuelve una lista por caja, en el mismo orden. Una perilla que no está en ninguna da un error
-    que lista todas las que hay.
+    que lista todas las que hay. Dos cajas no pueden compartir una perilla (TypeError).
     """
     names = [{f.name for f in fields(kind)} for kind in kinds]
+    for i, known in enumerate(names):
+        for j in range(i + 1, len(kinds)):
+            for name in sorted(known & names[j]):
+                # Un error del programa, no de quien escribe --set: por eso no es ValueError.
+                raise TypeError(
+                    f'la perilla "{name}" está en {kinds[i].__name__} y en {kinds[j].__name__}: '
+                    "--set cambiaría solo una y la otra quedaría vieja. Tiene que vivir en una caja."
+                )
     groups: list[list[str]] = [[] for _ in kinds]
     for pair in pairs:
         name, _ = _split_pair(pair)

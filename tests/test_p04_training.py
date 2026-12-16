@@ -4,6 +4,7 @@ import math
 from dataclasses import replace
 
 import pytest
+from torch import nn
 
 from minigpt.bigram import CountedBigram, LearnedBigram
 from minigpt.config import TrainConfig
@@ -73,3 +74,23 @@ def test_same_seed_same_history(small):
     assert [p.val.loss for p in first] == [p.val.loss for p in again]
     assert [p.train_loss for p in first] == [p.train_loss for p in again]
     assert [p.train_loss for p in first] != [p.train_loss for p in other]
+
+
+class DroppyBigram(LearnedBigram):
+    """El bigrama que aprende, con dropout: en cada tanda tapa al azar la mitad de sus apuestas."""
+
+    def __init__(self, vocab_size: int) -> None:
+        super().__init__(vocab_size)
+        self.drop = nn.Dropout(0.5)
+
+    def forward(self, idx):
+        return self.drop(super().forward(idx))
+
+
+def test_same_seed_same_history_with_dropout(small):
+    """La semilla fija también lo que se sortea adentro del modelo (el GPT de la etapa 2 lo usa)."""
+    vocab, splits = small
+    cfg = replace(FAST, steps=30, eval_every=10)
+    first = train(DroppyBigram(vocab.size), splits, cfg)
+    again = train(DroppyBigram(vocab.size), splits, cfg)
+    assert [p.train_loss for p in first] == [p.train_loss for p in again]

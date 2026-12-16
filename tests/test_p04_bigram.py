@@ -3,7 +3,7 @@
 import pytest
 import torch
 
-from minigpt.bigram import CountedBigram, Unigram, count_pairs
+from minigpt.bigram import CountedBigram, Unigram, count_pairs, pair_shares
 
 
 def test_count_pairs():
@@ -56,3 +56,14 @@ def test_unigram_ignores_context():
 def test_smoothing_must_be_positive(kind, smoothing):
     with pytest.raises(ValueError, match="smoothing"):
         kind.from_ids(torch.tensor([0, 1]), vocab_size=2, smoothing=smoothing)
+
+
+def test_pair_shares_are_what_came_after():
+    """Lo que dibuja la planilla: de lo que vino después de cada letra, qué parte fue cada una.
+
+    Sin suavizar: la vara usa el bigrama suavizado, pero el dibujo muestra el libro tal cual.
+    """
+    shares = pair_shares(torch.tensor([0, 1, 0, 1, 0, 2]), 3)
+    assert shares[0].tolist() == pytest.approx([0, 2 / 3, 1 / 3])
+    assert shares[1].tolist() == [1.0, 0.0, 0.0]
+    assert torch.isnan(shares[2]).all()  # la "2" nunca tuvo siguiente: su fila queda en blanco

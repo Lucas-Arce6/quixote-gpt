@@ -1,6 +1,7 @@
 """Tests del programa que baja los libros (sin internet: la descarga se reemplaza)."""
 
 from dataclasses import replace
+from http.client import IncompleteRead
 from urllib.error import URLError
 
 import pytest
@@ -81,3 +82,30 @@ def test_main_fetches_every_book(tmp_path, monkeypatch, fake_download):
     assert get_book.main(["--books-dir", str(tmp_path)]) == 0
     assert sorted(p.name for p in tmp_path.iterdir()) == ["quijote_es.txt", "quixote_en.txt"]
     assert sorted(fake_download) == sorted(source.url for source in BOOKS.values())
+
+
+def test_download_cut_halfway_explains(tmp_path, monkeypatch):
+    """Si el WiFi se corta a mitad del libro, el mismo mensaje que sin internet (no un traceback)."""
+
+    def cut(url, timeout=60):
+        raise IncompleteRead(b"En un lugar de la")
+
+    monkeypatch.setattr(get_book, "download", cut)
+    with pytest.raises(SystemExit) as err:
+        get_book.fetch_book(FAKE, tmp_path)
+    assert FAKE.url in str(err.value) and "--from-file" in str(err.value)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_from_file_missing_explains(tmp_path):
+    with pytest.raises(SystemExit) as err:
+        get_book.fetch_book(FAKE, tmp_path / "books", from_file=tmp_path / "bajado.txt")
+    assert "bajado.txt" in str(err.value)
+
+
+def test_from_file_not_utf8_explains(tmp_path):
+    saved = tmp_path / "bajado.txt"
+    saved.write_bytes("En un lugar de la Mancha, señor".encode("cp1252"))
+    with pytest.raises(SystemExit) as err:
+        get_book.fetch_book(FAKE, tmp_path / "books", from_file=saved)
+    assert "UTF-8" in str(err.value)

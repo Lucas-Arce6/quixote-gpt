@@ -10,6 +10,7 @@ bajar a mano desde el navegador y pasarlo con --from-file.
 
 import argparse
 import sys
+from http.client import HTTPException
 from pathlib import Path
 from urllib.error import URLError
 from urllib.request import Request, urlopen
@@ -40,12 +41,20 @@ def fetch_book(
         return path
 
     if from_file is not None:
-        raw = from_file.read_text(encoding="utf-8")
+        try:
+            raw = from_file.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            raise SystemExit(
+                f'{from_file} no está en UTF-8: en Gutenberg elegí "Plain Text UTF-8".'
+            ) from None
+        except OSError as err:
+            raise SystemExit(f"No pude leer {from_file} ({err.strerror or err}).") from None
     else:
         print(f"{source.title}: bajando {source.url} ...")
         try:
             raw = download(source.url)
-        except (URLError, OSError) as err:
+        # HTTPException: la conexión se cortó a mitad del libro (no es un OSError).
+        except (URLError, OSError, HTTPException, UnicodeDecodeError) as err:
             raise SystemExit(
                 f"No pude bajar {source.title} de {source.url} ({err}).\n"
                 "Si no hay internet o Gutenberg no responde, bajalo a mano desde el navegador "

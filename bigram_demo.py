@@ -18,7 +18,7 @@ from pathlib import Path
 
 import torch
 
-from minigpt.bigram import CountedBigram, LearnedBigram, Unigram
+from minigpt.bigram import CountedBigram, LearnedBigram, Unigram, pair_shares
 from minigpt.books import BOOKS, BOOKS_DIR, BookSource, load_book
 from minigpt.config import BigramConfig, TrainConfig, split_overrides, with_overrides
 from minigpt.device import pick_device
@@ -43,7 +43,9 @@ class BookResult:
     scores: dict[str, Score]  # la vara de cada modelo en el simulacro, de peor a mejor
     history: list[EvalPoint]  # cómo fue aprendiendo el bigrama que aprende
     sample: str  # lo que escribió el bigrama aprendido
-    counted_probs: torch.Tensor  # la planilla del bigrama contado, para el dibujo
+    table: (
+        torch.Tensor
+    )  # qué letra vino después de cuál en el estudio (sin suavizar), para el dibujo
 
 
 def decimal(value: float, places: int = 2) -> str:
@@ -117,7 +119,8 @@ def run_book(
     sample = source.sample_start + vocab.decode(written)
     say("\nAsí escribe el bigrama aprendido:")
     say(f'  "{sample}"')
-    return BookResult(source, vocab, sizes, scores, history, sample, counted.probs.cpu())
+    table = pair_shares(splits.train, vocab.size)
+    return BookResult(source, vocab, sizes, scores, history, sample, table)
 
 
 def write_summary(results: list[BookResult], path: Path) -> Path:
@@ -184,7 +187,7 @@ def main(argv: list[str] | None = None) -> int:
     results = [run_book(BOOKS[key], texts[key], train_cfg, bigram_cfg) for key in keys]
     args.out.mkdir(parents=True, exist_ok=True)
     image = plot_bigram_tables(
-        [(r.source.title, r.counted_probs, r.vocab) for r in results], args.out / "planillas.png"
+        [(r.source.title, r.table, r.vocab) for r in results], args.out / "planillas.png"
     )
     summary = write_summary(results, args.out / "resumen.md")
     print(f"\nGuardé la planilla en {image} y el resumen en {summary}.")

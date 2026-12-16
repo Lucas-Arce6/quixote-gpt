@@ -1,5 +1,7 @@
 """Tests de las perillas del Proyecto 4 y de dónde se hacen las cuentas."""
 
+from dataclasses import dataclass
+
 import pytest
 import torch
 
@@ -73,3 +75,14 @@ def test_cuda_without_gpu_explains(monkeypatch):
     monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
     with pytest.raises(RuntimeError, match="device=cpu"):
         pick_device("cuda")
+
+
+def test_knob_in_two_boxes_is_refused():
+    """Si dos cajas tienen la misma perilla, `--set` cambiaría solo una y la otra quedaría vieja."""
+
+    @dataclass(frozen=True)
+    class ModelConfig:
+        block_size: int = 256
+
+    with pytest.raises(TypeError, match=r'"block_size".*TrainConfig.*ModelConfig'):
+        split_overrides([], TrainConfig, ModelConfig)

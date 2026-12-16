@@ -21,6 +21,18 @@ def count_pairs(ids: torch.Tensor, vocab_size: int) -> torch.Tensor:
     return counts.reshape(vocab_size, vocab_size)
 
 
+def pair_shares(ids: torch.Tensor, vocab_size: int) -> torch.Tensor:
+    """De lo que vino después de cada letra (fila), qué parte fue cada una (columna). Sin suavizar.
+
+    Es el libro tal cual, para dibujarlo: si después de la "q" siempre vino la "u", da 1. El
+    bigrama contado reparte además una ficha de suavizado en cada casilla (para que ninguna pareja
+    valga cero en el simulacro), y en una letra poco común eso se nota: no sirve para el dibujo.
+    Una letra que nunca tuvo siguiente da una fila de NaN (en el dibujo, en blanco).
+    """
+    counts = count_pairs(ids, vocab_size).double()
+    return (counts / counts.sum(dim=1, keepdim=True)).float()
+
+
 def _check_smoothing(smoothing: float) -> None:
     if smoothing <= 0:
         raise ValueError(

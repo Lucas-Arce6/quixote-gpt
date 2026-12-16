@@ -3,6 +3,10 @@
 `plot_bigram_tables` dibuja la planilla del bigrama: para cada letra (fila), cuántas veces de cada
 100 vino después cada una de las otras (columna). Se lee como una tabla de doble entrada: la fila
 de la "q" tiene una sola casilla oscura, la de la "u".
+
+`plot_attention_maps` dibuja a dónde mira cada cabeza de atención en una frase: para cada letra
+(fila), cuánto miró a cada una de las anteriores (columna). El triángulo de arriba queda en blanco:
+es el futuro, y la atención nunca lo mira.
 """
 
 from pathlib import Path
@@ -24,6 +28,7 @@ from minigpt.theme import ACCENT, FONT_FAMILY, INK, INK_SOFT, PAPER, ink_map
 PLOT_LETTERS = " abcdefghijklmnñopqrstuvwxyz"
 SPACE_SIGN = "␣"
 COLOR_TICKS = (0, 1, 5, 20, 50, 100)  # "de cada 100 veces"
+ATTENTION_TICKS = (0, 5, 20, 50, 100)  # "de cada 100 partes de su atención"
 
 
 def bigram_axis_letters(vocab: Vocab) -> str:
@@ -153,3 +158,107 @@ def _draw_table(ax, title: str, probs, vocab: Vocab, letters: str, norm: PowerNo
         linespacing=1.45,
     )
     return mesh
+
+
+def plot_attention_maps(
+    phrase: str,
+    moments: list[tuple[str, torch.Tensor]],
+    path: Path,
+    *,
+    title: str,
+    layer: int,
+) -> Path:
+    """Dibuja a dónde miró cada cabeza de un bloque en una frase, en uno o más momentos.
+
+    `moments` son pares (nombre del momento, pesos `(cabezas, T, T)`), por ejemplo antes y después
+    de entrenar: una fila de planillas por momento y una planilla por cabeza. En cada planilla, la
+    fila es la letra que está adivinando la siguiente y la columna, la letra que miró; más oscuro,
+    más miró. `layer` es el número del bloque (desde 1), solo para el título.
+    """
+    length = len(phrase)
+    for name, maps in moments:
+        if maps.ndim != 3 or maps.shape[1:] != (length, length):
+            raise ValueError(
+                f'el mapa "{name}" es de {tuple(maps.shape)} y la frase tiene {length} letras: '
+                f"tiene que ser (cabezas, {length}, {length})"
+            )
+    heads = moments[0][1].shape[0]
+    names = [SPACE_SIGN if letter == " " else letter for letter in phrase]
+    ticks = [i + 0.5 for i in range(length)]
+    font = 7 if length <= 32 else 5.5
+    future = torch.ones(length, length, dtype=torch.bool).triu(diagonal=1)
+    norm = PowerNorm(gamma=0.5, vmin=0, vmax=100)
+    cmap = ink_map().with_extremes(bad=PAPER)
+    style = {"font.family": FONT_FAMILY, "text.color": INK, "axes.edgecolor": PAPER}
+    panel = 2.55
+    with plt.rc_context(style):
+        fig, axes = plt.subplots(
+            len(moments),
+            heads,
+            figsize=(panel * heads + 1.6, 0.9 * panel * len(moments) + 1.5),
+            facecolor=PAPER,
+            squeeze=False,
+        )
+        mesh = None
+        for row, (moment, maps) in enumerate(moments):
+            for head in range(heads):
+                ax = axes[row][head]
+                per_100 = maps[head].detach().float().cpu().double() * 100
+                per_100[future] = float("nan")  # el futuro: en blanco
+                mesh = ax.pcolormesh(
+                    per_100.numpy(), cmap=cmap, norm=norm, edgecolors=PAPER, linewidth=0.3
+                )
+                ax.set_xlim(0, length)
+                ax.set_ylim(length, 0)  # la primera letra arriba, como en una tabla
+                ax.set_aspect("equal")
+                ax.set_facecolor(PAPER)
+                for side in ax.spines.values():
+                    side.set_visible(False)
+                ax.tick_params(length=0, pad=2, colors=INK_SOFT)
+                bottom = row == len(moments) - 1
+                ax.set_xticks(ticks, names if bottom else [], fontsize=font)
+                ax.set_yticks(ticks, names if head == 0 else [], fontsize=font)
+                if row == 0:
+                    ax.set_title(f"cabeza {head + 1}", fontsize=10, color=INK_SOFT, pad=6)
+                if head == 0:
+                    ax.set_ylabel(moment, fontsize=11.5, color=INK, labelpad=8)
+                if row == 0 and head == 0:
+                    ax.text(
+                        length * 0.97,
+                        length * 0.06,
+                        "el futuro:\nno lo mira",
+                        ha="right",
+                        va="top",
+                        fontsize=8,
+                        color=INK_SOFT,
+                        style="italic",
+                    )
+        fig.suptitle(
+            f"A dónde mira cada cabeza del bloque {layer} · {title}",
+            x=0.02,
+            y=0.985,
+            ha="left",
+            fontsize=15,
+            color=INK,
+        )
+        fig.text(
+            0.02,
+            0.985 - 0.36 / fig.get_figheight(),
+            "Cada fila es la letra que está adivinando la siguiente; cada columna, una letra que "
+            "pudo mirar. Más oscuro, más la miró (de cada 100 partes de su atención).",
+            ha="left",
+            va="top",
+            fontsize=9.5,
+            color=INK_SOFT,
+        )
+        top = 1 - 1.0 / fig.get_figheight()
+        bottom = 0.35 / fig.get_figheight()
+        fig.subplots_adjust(left=0.06, right=0.93, top=top, bottom=bottom, wspace=0.08, hspace=0.1)
+        bar_ax = fig.add_axes((0.945, 0.25, 0.01, 0.5))
+        bar = fig.colorbar(mesh, cax=bar_ax, ticks=ATTENTION_TICKS)
+        bar.outline.set_visible(False)
+        bar.ax.tick_params(length=0, labelsize=8.5, labelcolor=INK)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(path, dpi=160, facecolor=PAPER)
+        plt.close(fig)
+    return path

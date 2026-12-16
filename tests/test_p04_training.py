@@ -18,7 +18,8 @@ SMALL_TEXT = (
     "vivía un hidalgo de los de lanza en astillero, adarga antigua, rocín flaco y galgo "
     "corredor. "
 ) * 18
-FAST = TrainConfig(steps=300, batch_size=16, block_size=32, lr=0.1, eval_every=50, device="cpu")
+FAST = TrainConfig(steps=300, batch_size=16, lr=0.1, eval_every=50, device="cpu")
+BLOCK = 32  # el largo de los pedazos
 
 
 @pytest.fixture
@@ -38,7 +39,7 @@ def test_learned_starts_at_random_guess(small):
 def test_learned_reaches_counted(small):
     vocab, splits = small
     model = LearnedBigram(vocab.size)
-    train(model, splits, FAST)
+    train(model, splits, FAST, block_size=BLOCK)
     learned = evaluate(model, splits.train, batch_size=64, block_size=32, device="cpu")
     counted_model = CountedBigram.from_ids(splits.train, vocab.size, smoothing=1e-3)
     counted = evaluate(counted_model, splits.train, batch_size=64, block_size=32, device="cpu")
@@ -54,6 +55,7 @@ def test_train_history_steps(small):
         LearnedBigram(vocab.size),
         splits,
         replace(FAST, steps=120),
+        block_size=BLOCK,
         on_eval=seen.append,
     )
     assert [point.step for point in history] == [0, 50, 100, 120]
@@ -68,9 +70,9 @@ def test_train_history_steps(small):
 def test_same_seed_same_history(small):
     vocab, splits = small
     cfg = replace(FAST, steps=60)
-    first = train(LearnedBigram(vocab.size), splits, cfg)
-    again = train(LearnedBigram(vocab.size), splits, cfg)
-    other = train(LearnedBigram(vocab.size), splits, replace(cfg, seed=1))
+    first = train(LearnedBigram(vocab.size), splits, cfg, block_size=BLOCK)
+    again = train(LearnedBigram(vocab.size), splits, cfg, block_size=BLOCK)
+    other = train(LearnedBigram(vocab.size), splits, replace(cfg, seed=1), block_size=BLOCK)
     assert [p.val.loss for p in first] == [p.val.loss for p in again]
     assert [p.train_loss for p in first] == [p.train_loss for p in again]
     assert [p.train_loss for p in first] != [p.train_loss for p in other]
@@ -91,6 +93,6 @@ def test_same_seed_same_history_with_dropout(small):
     """La semilla fija también lo que se sortea adentro del modelo (el GPT de la etapa 2 lo usa)."""
     vocab, splits = small
     cfg = replace(FAST, steps=30, eval_every=10)
-    first = train(DroppyBigram(vocab.size), splits, cfg)
-    again = train(DroppyBigram(vocab.size), splits, cfg)
+    first = train(DroppyBigram(vocab.size), splits, cfg, block_size=BLOCK)
+    again = train(DroppyBigram(vocab.size), splits, cfg, block_size=BLOCK)
     assert [p.train_loss for p in first] == [p.train_loss for p in again]

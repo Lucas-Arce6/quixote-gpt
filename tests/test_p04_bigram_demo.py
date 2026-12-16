@@ -59,12 +59,12 @@ def test_result_scores_in_order(books_dir):
     from minigpt.books import BOOKS, load_book
     from minigpt.config import BigramConfig, TrainConfig
 
-    cfg = TrainConfig(steps=10, batch_size=4, block_size=16, eval_every=5, device="cpu")
+    cfg = TrainConfig(steps=10, batch_size=4, eval_every=5, device="cpu")
     result = bigram_demo.run_book(
         BOOKS["quixote-en"],
         load_book("quixote-en", books_dir),
         cfg,
-        BigramConfig(sample_letters=40),
+        BigramConfig(sample_letters=40, block_size=16),
         say=lambda *args: None,
     )
     assert list(result.scores) == [
@@ -106,12 +106,12 @@ def test_drawn_table_is_what_came_after(books_dir):
     from minigpt.books import BOOKS, load_book
     from minigpt.config import BigramConfig, TrainConfig
 
-    cfg = TrainConfig(steps=1, batch_size=4, block_size=16, eval_every=1, device="cpu")
+    cfg = TrainConfig(steps=1, batch_size=4, eval_every=1, device="cpu")
     result = bigram_demo.run_book(
         BOOKS["quixote-en"],
         load_book("quixote-en", books_dir),
         cfg,
-        BigramConfig(sample_letters=1),
+        BigramConfig(sample_letters=1, block_size=16),
         say=lambda *args: None,
     )
     q, u = result.vocab.encode("qu").tolist()

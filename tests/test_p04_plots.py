@@ -1,11 +1,19 @@
-"""Tests de la planilla del bigrama en imagen."""
+"""Tests de los gráficos: la planilla del bigrama y el mapa de atención."""
 
 import matplotlib
 
 matplotlib.use("Agg")  # sin ventana: solo se guarda la imagen
 
+import pytest
+import torch
+
 from minigpt.bigram import CountedBigram
-from minigpt.plots import PLOT_LETTERS, bigram_axis_letters, plot_bigram_tables
+from minigpt.plots import (
+    PLOT_LETTERS,
+    bigram_axis_letters,
+    plot_attention_maps,
+    plot_bigram_tables,
+)
 from minigpt.text import Vocab
 
 EN = "Don Quixote quoth the squire, and the queen was quite quiet. " * 20
@@ -43,3 +51,30 @@ def test_axis_letters_keep_alphabet_order():
     # Solo minúsculas y el espacio, en el orden del abecedario (la ñ después de la n).
     assert bigram_axis_letters(Vocab.from_text("Zapato, ñandú.")) == " adnñopt"
     assert PLOT_LETTERS == " abcdefghijklmnñopqrstuvwxyz"
+
+
+def fake_maps(heads: int, length: int, seed: int) -> torch.Tensor:
+    """Mapas de atención de mentira: cada fila reparte 1 entre la letra y las anteriores."""
+    scores = torch.randn(heads, length, length, generator=torch.Generator().manual_seed(seed))
+    future = torch.ones(length, length, dtype=torch.bool).triu(diagonal=1)
+    return torch.softmax(scores.masked_fill(future, float("-inf")), dim=-1)
+
+
+def test_attention_plot_writes_png(tmp_path):
+    phrase = "dijo don Quijote a Sancho"
+    moments = [
+        ("Antes de entrenar", fake_maps(6, len(phrase), seed=0)),
+        ("Después de 500 pasos", fake_maps(6, len(phrase), seed=1)),
+    ]
+    path = plot_attention_maps(
+        phrase, moments, tmp_path / "atencion.png", title="Don Quijote (castellano)", layer=1
+    )
+    assert path.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+    assert path.stat().st_size > 20_000
+
+
+def test_attention_plot_rejects_wrong_size(tmp_path):
+    with pytest.raises(ValueError, match="letras"):
+        plot_attention_maps(
+            "corta", [("Antes", fake_maps(2, 9, seed=0))], tmp_path / "x.png", title="", layer=1
+        )

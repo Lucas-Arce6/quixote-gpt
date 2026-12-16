@@ -37,10 +37,12 @@ def generate(
     was_training = model.training
     model.eval()
     ids = start.to(device)
-    for _ in range(letters):
-        logits = model(ids[-context:][None])[0, -1]  # la apuesta para la letra que sigue
-        chances = torch.softmax(logits.float() / temperature, dim=-1).cpu()
-        following = torch.multinomial(chances, 1, generator=generator)  # el dado cargado
-        ids = torch.cat([ids, following.to(device)])
-    model.train(was_training)
+    try:
+        for _ in range(letters):
+            logits = model(ids[-context:][None])[0, -1]  # la apuesta para la letra que sigue
+            chances = torch.softmax(logits.float() / temperature, dim=-1).cpu()
+            following = torch.multinomial(chances, 1, generator=generator)  # el dado cargado
+            ids = torch.cat([ids, following.to(device)])
+    finally:
+        model.train(was_training)  # como estaba, aunque algo falle en el medio
     return ids[len(start) :].cpu()

@@ -1,6 +1,6 @@
 """El lazo de entrenamiento: tanda, apuesta, sorpresa, corrección. Y otra vez.
 
-Es el mismo para el bigrama de hoy y para el GPT de la etapa 2:
+Es el mismo para el bigrama y para el GPT:
 
 1. Se saca una tanda de pedazos del libro al azar (con su letra siguiente en cada posición).
 2. El modelo apuesta en cada posición qué letra viene.
@@ -40,9 +40,14 @@ def train(
     model: nn.Module,
     splits: Splits,
     cfg: TrainConfig,
+    *,
+    block_size: int,
     on_eval: Callable[[EvalPoint], None] | None = None,
 ) -> list[EvalPoint]:
     """Entrena `model` con el estudio y devuelve las mediciones del simulacro.
+
+    `block_size` es el largo de los pedazos (la memoria del modelo): viene de la caja del modelo
+    (`GPTConfig` o `BigramConfig`), así el modelo y sus tandas nunca quedan de largos distintos.
 
     La semilla fija las tandas (con su propio generador) y todo lo que el modelo sortee mientras
     entrena, como el dropout (con la semilla general de torch). Los pesos iniciales se sortean al
@@ -59,7 +64,7 @@ def train(
 
     def measure(step: int) -> None:
         nonlocal running, batches
-        val = evaluate(model, splits.val, cfg.batch_size, cfg.block_size, device)
+        val = evaluate(model, splits.val, cfg.batch_size, block_size, device)
         train_loss = (running / batches).item() if batches else None
         point = EvalPoint(step, train_loss, val, time.perf_counter() - started)
         history.append(point)
@@ -69,7 +74,7 @@ def train(
 
     measure(0)
     for step in range(1, cfg.steps + 1):
-        x, y = get_batch(splits.train, cfg.batch_size, cfg.block_size, generator, device)
+        x, y = get_batch(splits.train, cfg.batch_size, block_size, generator, device)
         logits = model(x)  # (B, T, V): la apuesta en cada posición
         loss = F.cross_entropy(logits.reshape(-1, logits.size(-1)), y.reshape(-1))  # la sorpresa
         optimizer.zero_grad(set_to_none=True)

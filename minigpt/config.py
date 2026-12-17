@@ -17,11 +17,17 @@ que ser de ese mismo largo. Si estuviera en dos cajas, `--set` cambiaría una so
 from dataclasses import dataclass, fields, replace
 
 DEVICES = ("auto", "cpu", "cuda")
+SCHEDULES = ("constant", "cosine")
+PRECISIONS = ("fp32", "fp16")
 
 
 @dataclass(frozen=True)
 class TrainConfig:
-    """Cómo se entrena un modelo que adivina la próxima letra."""
+    """Cómo se entrena un modelo que adivina la próxima letra.
+
+    De fábrica, el lazo de las etapas 1 y 2: `lr` fijo, fp32 y sin recorte. La receta del GPT de
+    fábrica (calentamiento, bajada, fp16, recorte) está en `train_gpt.py` (`FACTORY_TRAINING`).
+    """
 
     steps: int = 5000  # cuántas tandas se corrigen
     batch_size: int = 64  # cuántos pedazos de libro por tanda
@@ -30,6 +36,19 @@ class TrainConfig:
     eval_every: int = 250  # cada cuántos pasos se toma el simulacro
     seed: int = 0  # la semilla: misma semilla, mismas tandas
     device: str = "auto"  # "auto" (la GPU si hay), "cpu" o "cuda"
+    # El calentamiento: en los primeros pasos el `lr` sube de a poco desde 0, como no salir a la
+    # ruta en quinta con el motor frío. Recién nacido, el modelo da correcciones muy bruscas.
+    warmup_steps: int = 0
+    # "constant": el `lr` queda fijo. "cosine": después del calentamiento baja suave hasta
+    # `min_lr` en el último paso (pasos largos al principio, finos al final, como estacionar).
+    schedule: str = "constant"
+    min_lr: float = 1e-4  # dónde termina la bajada (solo con schedule=cosine)
+    # El recorte: si una corrección sale enorme (una tanda rara), se achica hasta este tamaño
+    # antes de aplicarla. 0 = sin recorte.
+    grad_clip: float = 0.0
+    # "fp32": todas las cuentas con 32 bits. "fp16": las cuentas de cada paso con 16 bits, el
+    # doble de rápido en la 2060 (solo en la GPU; en la CPU queda en fp32).
+    precision: str = "fp32"
 
     def __post_init__(self) -> None:
         for name in ("steps", "batch_size", "eval_every"):
@@ -38,6 +57,17 @@ class TrainConfig:
         _require(self.weight_decay >= 0, "weight_decay", "0 o más", self)
         _require(self.seed >= 0, "seed", "0 o más", self)
         _require(self.device in DEVICES, "device", " o ".join(DEVICES), self)
+        _require(self.warmup_steps >= 0, "warmup_steps", "un entero de 0 para arriba", self)
+        _require(self.schedule in SCHEDULES, "schedule", " o ".join(SCHEDULES), self)
+        _require(self.min_lr >= 0, "min_lr", "0 o más", self)
+        if self.schedule == "cosine":  # con el lr fijo, min_lr no se usa y no molesta
+            _require(self.min_lr <= self.lr, "min_lr", f"como mucho lr ({self.lr})", self)
+        _require(self.grad_clip >= 0, "grad_clip", "0 (sin recorte) o más", self)
+        if self.precision == "bf16":
+            raise ValueError(
+                '"precision" no puede ser bf16: la RTX 2060 no lo tiene. Usá fp16 (o fp32).'
+            )
+        _require(self.precision in PRECISIONS, "precision", " o ".join(PRECISIONS), self)
 
 
 @dataclass(frozen=True)

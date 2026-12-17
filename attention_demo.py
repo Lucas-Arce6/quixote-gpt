@@ -22,7 +22,7 @@ from pathlib import Path
 import torch
 
 from minigpt.bigram import CountedBigram, Unigram
-from minigpt.books import BOOKS, BOOKS_DIR, BookSource, load_book
+from minigpt.books import BOOKS, BOOKS_DIR, QUIXOTES, BookSource, load_book
 from minigpt.config import GPTConfig, TrainConfig, split_overrides, with_overrides
 from minigpt.device import pick_device
 from minigpt.metrics import Score, evaluate, uniform_score
@@ -236,7 +236,7 @@ def main(argv: list[str] | None = None) -> int:
             f"(del 1 al {gpt_cfg.n_layer})"
         )
 
-    keys = list(BOOKS) if args.book == "all" else [args.book]
+    keys = list(QUIXOTES) if args.book == "all" else [args.book]
     try:
         texts = {key: load_book(key, args.books_dir) for key in keys}
     except FileNotFoundError as err:

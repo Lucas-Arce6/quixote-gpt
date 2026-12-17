@@ -1,0 +1,121 @@
+{
+  "book": "quixote-en",
+  "start": "The knight turned to his squire and said",
+  "temperature": 0.8,
+  "seed": 0,
+  "letters": 200,
+  "samples": [
+    {
+      "step": 0,
+      "seconds": 0.8,
+      "val_loss": 4.6492,
+      "per_100": 0,
+      "text": "The knight turned to his squire and saidnX—fN(ùG0RccZStaùiifXmC?\nt!ZUru1J4íéevù4tsX'DMqbNpœo4qdsà&crNR?BRëáx0YÁNs.?fRóBM,XFÑIp\"í-bRX.Ñ?XNDNmq0.ó1,JGÚt?P1CUæIKR(—a&TYùùnvv(ÆG?1 Ú4œCnJó'O1yWYDLQ1(Gm?Æù&B('Gfæo.0éM&BL1-l-pMT!\"Ss.cuéYBùrcz--!œ!"
+    },
+    {
+      "step": 25,
+      "seconds": 6.5,
+      "val_loss": 2.706,
+      "per_100": 28,
+      "text": "The knight turned to his squire and said thenore ace t aniimeme ttheerunJe te s the t the so lds par an is s t as the th, to pe nred l ss hahe the wt f s the atan an wathe at bed tn he ar Y than m, aor ipthole wererelepe be s cus orr inanld"
+    },
+    {
+      "step": 50,
+      "seconds": 11.9,
+      "val_loss": 2.4316,
+      "per_100": 30,
+      "text": "The knight turned to his squire and said thanorend, pr a ind me hes arunte teve theren bepeo lds par an isore thore t th, toupandend l sssharey ns whan s tithalan an whavend a he he he ar t than m, ato inthonde hise lept be s cor orr intald"
+    },
+    {
+      "step": 100,
+      "seconds": 20.8,
+      "val_loss": 2.3301,
+      "per_100": 31,
+      "text": "The knight turned to his squire and said thanore ace tha in tme hes orunte teve the ther peo lds faror tisore thore t thto oupan buril ss hare.\n\"\nThat sa tit alan an Dovestat be, he he ar t than m, ato isthonde hey klllo bo secupporrce ango"
+    },
+    {
+      "step": 150,
+      "seconds": 29.7,
+      "val_loss": 2.2562,
+      "per_100": 33,
+      "text": "The knight turned to his squire and saidn they and, pra fing me hes oruete tevelts he the fo has far a the san bore t thin ofomend dil ssshas y no whan she t alan an wavis at be, his fo r to way m, ato istholing s mel po bo s cof orrcorando"
+    },
+    {
+      "step": 200,
+      "seconds": 38.6,
+      "val_loss": 1.9921,
+      "per_100": 41,
+      "text": "The knight turned to his squire and saidned not ishe cam ing me he per maid eve the ther peock sin the pithe he self him, an pac buell sashat yous what see that and won they leed his ow right tham, ans int on to sienlept be sacur on the ald"
+    },
+    {
+      "step": 300,
+      "seconds": 55.2,
+      "val_loss": 1.7386,
+      "per_100": 47,
+      "text": "The knight turned to his squire and said the him accomtainion the wourship tels the fath peon down the prom the see.\" Batteo pained all saime you, what their all not Don Quixote, \"n Quixote that make said would his all the hatched crong all"
+    },
+    {
+      "step": 400,
+      "seconds": 71.3,
+      "val_loss": 1.5612,
+      "per_100": 52,
+      "text": "The knight turned to his squire and said than this, what it was he were to tell the fathere clasion hearing the seem him, \"He he but lady have the wath the that and what stare he has heart of that, and it would by me he say saying crous all"
+    },
+    {
+      "step": 500,
+      "seconds": 87.5,
+      "val_loss": 1.4421,
+      "per_100": 55,
+      "text": "The knight turned to his squire and said, \"This is, Sancho, the castle may tell the father, what I reasons said, \"The father pay but lady have the stands the deal and not take he has for the gave hearth perceived been possibs compon constai"
+    },
+    {
+      "step": 700,
+      "seconds": 118.1,
+      "val_loss": 1.3166,
+      "per_100": 59,
+      "text": "The knight turned to his squire and said, \"Thou art proaching thy worthy gatever stretched, I don't wanting themselves; to our commend to have the staff of the ancal of the green Courtear of the mouths of which his knight!\" said Don Quixote"
+    },
+    {
+      "step": 1000,
+      "seconds": 163.8,
+      "val_loss": 1.2383,
+      "per_100": 62,
+      "text": "The knight turned to his squire and said, \"In this, promision this persuade every need be exclaimed, and the person of the of the Relance, making on the Church, and what she went on her regarded measure to one who is her born composing and "
+    },
+    {
+      "step": 1500,
+      "seconds": 238.6,
+      "val_loss": 1.1759,
+      "per_100": 64,
+      "text": "The knight turned to his squire and said to Don Quixote as he did, and so, telling himself on as far as it struggled him, and he but as soon as he watched it all the galleys a helmet, which they made of pigoloca and leave them up in their m"
+    },
+    {
+      "step": 2000,
+      "seconds": 313.4,
+      "val_loss": 1.1529,
+      "per_100": 64,
+      "text": "The knight turned to his squire and said to Don Quixote as he did, and said every new chapter despatch the same solitude, \"Here there are hard the staff this arm as well as a beginning to be gaily, and is wont to be lost by such portrages o"
+    },
+    {
+      "step": 3000,
+      "seconds": 472.9,
+      "val_loss": 1.1305,
+      "per_100": 65,
+      "text": "The knight turned to his squire and said, \"Brother, you might know what to tell you that me you, sir, which is the first to be commended, am I.\"\n\"That your worship may see,\" said Sancho, \"but that I am going to be palm there; come back, and"
+    },
+    {
+      "step": 4000,
+      "seconds": 629.7,
+      "val_loss": 1.1384,
+      "per_100": 66,
+      "text": "The knight turned to his squire and said, \"In this castle it may be even in everybody's house as far as it is, as the father of my daughter has not to be put upon a word in the world, which is not unexampled and supported.\"\n\"What is the tru"
+    },
+    {
+      "step": 5000,
+      "seconds": 786.1,
+      "val_loss": 1.1569,
+      "per_100": 66,
+      "text": "The knight turned to his squire and said, \"Here, señor apiece d your worship has said quite clear, that is the great Don Quixote of La Mancha is to go and come and look for a beginning to go with him.\"\n\"God luck to know that according to th"
+    }
+  ]
+}

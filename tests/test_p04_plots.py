@@ -1,4 +1,4 @@
-"""Tests de los gráficos: la planilla del bigrama y el mapa de atención."""
+"""Tests de los gráficos: la planilla del bigrama, el mapa de atención y la curva."""
 
 import matplotlib
 
@@ -8,13 +8,17 @@ import pytest
 import torch
 
 from minigpt.bigram import CountedBigram
+from minigpt.metrics import Score
 from minigpt.plots import (
     PLOT_LETTERS,
+    CurvePanel,
     bigram_axis_letters,
     plot_attention_maps,
     plot_bigram_tables,
+    plot_training_curves,
 )
 from minigpt.text import Vocab
+from minigpt.training import EvalPoint
 
 EN = "Don Quixote quoth the squire, and the queen was quite quiet. " * 20
 ES = "En un lugar de la Mancha, el señor quiso que su escudero comiera queso. " * 20
@@ -78,3 +82,48 @@ def test_attention_plot_rejects_wrong_size(tmp_path):
         plot_attention_maps(
             "corta", [("Antes", fake_maps(2, 9, seed=0))], tmp_path / "x.png", title="", layer=1
         )
+
+
+def fake_history(steps: int, memorizes: bool = False) -> list[EvalPoint]:
+    """Una curva de mentira: baja rápido y se aplana; si memoriza, el simulacro vuelve a subir."""
+    points = []
+    for step in range(0, steps + 1, 250):
+        study = 1.0 + 3.5 / (1 + step / 100)
+        val = study + 0.05 + (0.3 * step / steps if memorizes else 0)
+        points.append(
+            EvalPoint(
+                step,
+                None if step == 0 else study + 0.1,
+                Score(0.5, val, 1000),
+                step / 10,
+                study=Score(0.5, study, 1000),
+                lr=1e-3,
+            )
+        )
+    return points
+
+
+def test_curves_plot_writes_png(tmp_path):
+    panels = [
+        CurvePanel("Don Quixote (inglés)", fake_history(5000), bigram_loss=2.35, best_step=5000),
+        CurvePanel("Martín Fierro", fake_history(5000, memorizes=True), 2.27, best_step=750),
+    ]
+    path = plot_training_curves(panels, tmp_path / "curvas.png")
+    assert path.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+    assert path.stat().st_size > 20_000
+
+
+def test_the_step_axis_says_the_real_batch_size():
+    import matplotlib.pyplot as plt
+
+    from minigpt.plots import _draw_curve
+
+    fig, ax = plt.subplots()
+    _draw_curve(ax, CurvePanel("x", fake_history(1000), 2.3, best_step=500, batch_size=32))
+    assert "tanda de 32 pedazos" in ax.get_xlabel()
+    plt.close(fig)
+
+
+def test_curves_plot_needs_measurements(tmp_path):
+    with pytest.raises(ValueError, match="mediciones"):
+        plot_training_curves([CurvePanel("x", [], 2.0, 0)], tmp_path / "x.png")

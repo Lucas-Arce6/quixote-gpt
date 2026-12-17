@@ -7,8 +7,13 @@ de la "q" tiene una sola casilla oscura, la de la "u".
 `plot_attention_maps` dibuja a dónde mira cada cabeza de atención en una frase: para cada letra
 (fila), cuánto miró a cada una de las anteriores (columna). El triángulo de arriba queda en blanco:
 es el futuro, y la atención nunca lo mira.
+
+`plot_training_curves` dibuja cómo bajó la sorpresa mientras entrenaba, en el estudio y en el
+simulacro: el gráfico para ver si aprende o memoriza.
 """
 
+import math
+from dataclasses import dataclass
 from pathlib import Path
 
 import matplotlib
@@ -19,9 +24,20 @@ import matplotlib.pyplot as plt
 import torch
 from matplotlib.colors import PowerNorm
 from matplotlib.patches import Rectangle
+from matplotlib.ticker import MultipleLocator
 
 from minigpt.text import Vocab
-from minigpt.theme import ACCENT, FONT_FAMILY, INK, INK_SOFT, PAPER, ink_map
+from minigpt.theme import (
+    ACCENT,
+    FONT_FAMILY,
+    INK,
+    INK_RAMP,
+    INK_SOFT,
+    LAPIS,
+    OCHRE,
+    PAPER,
+    ink_map,
+)
 
 # Las letras que se muestran: el espacio y las minúsculas, en el orden del abecedario. Las
 # mayúsculas, los signos y las tildes también están en la planilla, pero no entran en el dibujo.
@@ -262,3 +278,167 @@ def plot_attention_maps(
         fig.savefig(path, dpi=160, facecolor=PAPER)
         plt.close(fig)
     return path
+
+
+@dataclass(frozen=True)
+class CurvePanel:
+    """Lo que dibuja una planilla de la curva: las mediciones de un entrenamiento."""
+
+    title: str
+    history: list  # las mediciones (EvalPoint), con la nota del estudio y la del simulacro
+    bigram_loss: float  # la vara de la etapa 1, como línea de referencia
+    best_step: int  # el paso del modelo guardado (la mejor nota en el simulacro)
+    batch_size: int = 64  # cuántos pedazos corrige cada paso (para el eje)
+
+
+def plot_training_curves(panels: list[CurvePanel], path: Path) -> Path:
+    """Dibuja cómo bajó la sorpresa en el estudio y en el simulacro, una planilla por libro.
+
+    Las dos curvas se miden igual (en modo examen, con pedazos del mismo largo), así que se pueden
+    comparar: si el estudio sigue bajando y el simulacro se frena o sube, el modelo está
+    memorizando. El bigrama contado queda como una línea punteada de referencia y el modelo
+    guardado (el mejor en el simulacro) como un punto rojo. El tramo de arriba (el modelo recién
+    nacido, que se sorprende como el azar) queda fuera del dibujo para que se vea el final.
+    """
+    for panel in panels:
+        if not panel.history:
+            raise ValueError(f'"{panel.title}" no tiene mediciones: no hay curva para dibujar')
+    style = {
+        "font.family": FONT_FAMILY,
+        "text.color": INK,
+        "axes.edgecolor": INK_SOFT,
+        "axes.labelcolor": INK_SOFT,
+        "xtick.color": INK_SOFT,
+        "ytick.color": INK_SOFT,
+    }
+    with plt.rc_context(style):
+        fig, axes = plt.subplots(
+            1, len(panels), figsize=(6.6 * len(panels) + 0.6, 5.6), facecolor=PAPER, squeeze=False
+        )
+        for ax, panel in zip(axes[0], panels, strict=True):
+            _draw_curve(ax, panel)
+        fig.suptitle(
+            "Cómo aprende el GPT de fábrica", x=0.03, y=0.975, ha="left", fontsize=17, color=INK
+        )
+        fig.text(
+            0.03,
+            0.905,
+            "La sorpresa ante la letra que vino de verdad (más abajo, mejor), en el estudio (texto "
+            "con el que se corrige) y en el simulacro (texto que nunca vio).\nSi el estudio sigue "
+            "bajando y el simulacro se frena o sube, está aprendiendo el libro de memoria.",
+            ha="left",
+            va="top",
+            fontsize=9.5,
+            color=INK_SOFT,
+            linespacing=1.5,
+        )
+        fig.subplots_adjust(left=0.07, right=0.86, top=0.73, bottom=0.11, wspace=0.42)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(path, dpi=160, facecolor=PAPER)
+        plt.close(fig)
+    return path
+
+
+def _comma(value: float) -> str:
+    return f"{value:.2f}".replace(".", ",")
+
+
+def _thousands(value: int) -> str:
+    return f"{value:,}".replace(",", ".")
+
+
+def _draw_curve(ax, panel: CurvePanel) -> None:
+    """Una planilla: estudio y simulacro por paso, el bigrama y el mejor modelo."""
+    points = panel.history
+    steps = [p.step for p in points]
+    val = [p.val.loss for p in points]
+    study = [p.study.loss if p.study is not None else float("nan") for p in points]
+    lowest = min(val + [s for s in study if not math.isnan(s)])
+    top = max(panel.bigram_loss * 1.3, panel.bigram_loss + 0.6)
+    bottom = max(0.0, lowest - 0.25)
+    ax.set_facecolor(PAPER)
+    ax.set_ylim(bottom, top)
+    ax.set_xlim(0, steps[-1] * 1.02 if steps[-1] else 1)
+    for side in ("top", "right", "left"):
+        ax.spines[side].set_visible(False)
+    ax.spines["bottom"].set_color(INK_SOFT)
+    ax.grid(axis="y", color=INK_RAMP[0], alpha=0.35, linewidth=0.6)
+    ax.tick_params(length=0, labelsize=9.5, pad=4)
+    ax.xaxis.set_major_formatter(lambda x, _: _thousands(int(x)))
+    ax.yaxis.set_major_locator(MultipleLocator(0.5 if top - bottom > 1.5 else 0.25))
+    ax.yaxis.set_major_formatter(lambda y, _: _comma(y).rstrip("0").rstrip(","))
+    ax.set_xlabel(
+        f"paso (cada paso corrige una tanda de {panel.batch_size} pedazos)",
+        fontsize=9.5,
+        labelpad=6,
+    )
+    ax.set_ylabel("sorpresa", fontsize=9.5, labelpad=6)
+
+    # El bigrama: la vara de la etapa 1, punteada y en tinta aguada (es contexto, no una serie).
+    ax.axhline(panel.bigram_loss, color=INK_SOFT, linewidth=1.2, linestyle=(0, (2, 3)))
+    ax.annotate(
+        f"bigrama contado (etapa 1): {_comma(panel.bigram_loss)}",
+        (1, panel.bigram_loss),
+        xycoords=("axes fraction", "data"),
+        xytext=(-2, 4),
+        textcoords="offset points",
+        fontsize=8.5,
+        color=INK_SOFT,
+        ha="right",
+        va="bottom",
+    )
+    ax.annotate(
+        f"↑ recién nacido: {_comma(val[0])} (fuera del dibujo)",
+        (0.07, 0.985),
+        xycoords="axes fraction",
+        fontsize=8.5,
+        color=INK_SOFT,
+        va="top",
+    )
+    ax.plot(steps, study, color=OCHRE, linewidth=2, solid_capstyle="round")
+    ax.plot(steps, val, color=LAPIS, linewidth=2, solid_capstyle="round")
+
+    # Nombres al final de cada línea, en tinta (el color lo lleva la línea), separados si se pisan.
+    ends = sorted([(val[-1], "simulacro"), (study[-1], "estudio")])
+    gap = (top - bottom) * 0.07
+    if ends[1][0] - ends[0][0] < gap:
+        middle = (ends[0][0] + ends[1][0]) / 2
+        ends = [(middle - gap / 2, ends[0][1]), (middle + gap / 2, ends[1][1])]
+    final = {"simulacro": val[-1], "estudio": study[-1]}
+    for y, name in ends:
+        ax.annotate(
+            f"{name} {_comma(final[name])}",
+            (1, y),
+            xycoords=("axes fraction", "data"),
+            xytext=(6, 0),
+            textcoords="offset points",
+            fontsize=9.5,
+            color=INK,
+            va="center",
+            annotation_clip=False,
+        )
+
+    # El modelo guardado: el mejor del simulacro, un punto rojo con un anillo de papel.
+    best = next((p for p in points if p.step == panel.best_step), None)
+    if best is not None:
+        ax.plot(
+            best.step,
+            best.val.loss,
+            "o",
+            markersize=8,
+            color=ACCENT,
+            markeredgecolor=PAPER,
+            markeredgewidth=2,
+            zorder=4,
+        )
+        ax.annotate(
+            f"el guardado: paso {_thousands(best.step)}",
+            (best.step, best.val.loss),
+            xytext=(0, 12),
+            textcoords="offset points",
+            fontsize=8.5,
+            color=INK,
+            ha="right" if best.step > steps[-1] * 0.6 else "left",
+            va="bottom",
+        )
+    ax.set_title(panel.title, loc="left", fontsize=12.5, color=INK, pad=10)

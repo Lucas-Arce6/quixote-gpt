@@ -1,0 +1,121 @@
+{
+  "book": "quijote-es",
+  "start": "El caballero se volvió a su escudero y dijo",
+  "temperature": 0.8,
+  "seed": 0,
+  "letters": 200,
+  "samples": [
+    {
+      "step": 0,
+      "seconds": 0.6,
+      "val_loss": 4.5902,
+      "per_100": 1,
+      "text": "El caballero se volvió a su escudero y dijomÍÁP«Há\"\núMÁr1p?nhfSX)qñJTá\n-CdL-ñerà \"UrÁ?Lïtú«ÍGyepx¿JU(«yà)G«)qXVv..Ó?p4rHyuB—HX.jÁW(r\nB,úá7f]4S.YQàt4CC¿5bJíAéLYooA'7G\"oÁ!Ch1LyLóep.VYoOL(\"-o¿\"l:5HT?(I?¡bA'fn¿ÁfYóOà!.I\"MuAGUb-zS2;aJH«'MfbóÁ»flY(R"
+    },
+    {
+      "step": 25,
+      "seconds": 6.6,
+      "val_loss": 2.6243,
+      "per_100": 28,
+      "text": "El caballero se volvió a su escudero y dijoma q caque cr pan s Xe deseledd l eri derue stenanoeposan l d lo le vade paru dico ceresrto, es, lS e l postabe d l oos ora queh e dóe y e OLn mo¿alon caber ban n an s e besagorabuelonan es canin lacr"
+    },
+    {
+      "step": 50,
+      "seconds": 12.5,
+      "val_loss": 2.3549,
+      "per_100": 30,
+      "text": "El caballero se volvió a su escudero y dijomir sendaracrendo s X po selende tero deros stras yenosen l do e llo po, pars dicha.\nces l eres, ven de postabal ma oos domo muen y pe y e e cenoralon caber ban ntan s e bese de tuelosal es famintracr"
+    },
+    {
+      "step": 100,
+      "seconds": 22.2,
+      "val_loss": 2.2883,
+      "per_100": 30,
+      "text": "El caballero se volvió a su escudero y dijomir sendie cr pon sere deselend l eri der a strastrenos, ciedo s le vide pars docha.\nEcerto, es, ver de postabel ma oos ormo muen y ce y e e conoralondester binfer fes e besegore lelonancer famintracr"
+    },
+    {
+      "step": 150,
+      "seconds": 31.9,
+      "val_loss": 2.2328,
+      "per_100": 32,
+      "text": "El caballero se volvió a su escudero y dijomido cada, cr pon sere deselend l e pon rue strastrenos, ciedo s que pos pars dicha.\n—rerto, es, vere l poces. quél oos ormo me s y me ene e n morilon Taber ba fue fes e besegore Telonal er famintracr"
+    },
+    {
+      "step": 200,
+      "seconds": 41.6,
+      "val_loss": 2.1039,
+      "per_100": 35,
+      "text": "El caballero se volvió a su escudero y dijomirose que crepan sestad sel de laeri derua suras yenosa ciedo esceo por parsion me.\n—rerás, es, vere las comber ma oos dos que se hación ver eno alos asascoba firan sen bestuer tuerosas esiebíantras "
+    },
+    {
+      "step": 300,
+      "seconds": 59.6,
+      "val_loss": 1.7855,
+      "per_100": 45,
+      "text": "El caballero se volvió a su escudero y dijo con el acaso ponsado; y se ende terio de a susas y por a les lo que por para dicho.\nVierto, es dicien tros, buen lubos ormo mucha deción, el fuerzando que por fuero estabase de luginado estaban su cr"
+    },
+    {
+      "step": 400,
+      "seconds": 76.9,
+      "val_loss": 1.6055,
+      "per_100": 50,
+      "text": "El caballero se volvió a su escudero y dijo:\n— Señor, ¿depíncia —respondió don Quijote—, y soyendo que del mucho de parte que tener los muchos. Que señores malos moros me se hacer, o Lo que los caballeros a fue entenes de le hablado de mi la r"
+    },
+    {
+      "step": 500,
+      "seconds": 94.3,
+      "val_loss": 1.4854,
+      "per_100": 54,
+      "text": "El caballero se volvió a su escudero y dijo:\n— Señor, crepinió XI.\n— Aquí Llamó, ¿qué este soy por mil del mundo.\n— Ya sin —dijo Sancho—, que te las caminas y oos oro que nachó preguntó a del cura. Apena no fue este es me le haber con mundo, n"
+    },
+    {
+      "step": 700,
+      "seconds": 128.3,
+      "val_loss": 1.3493,
+      "per_100": 58,
+      "text": "El caballero se volvió a su escudero y dijo:\n— Señor, companza mi deseo, de terrador a su asno por no por este vida, cruyo contento lo que dice que pudiese muy osado, que nada entender en ellos a todo esto que el bestito tuerto que tenían las "
+    },
+    {
+      "step": 1000,
+      "seconds": 177.2,
+      "val_loss": 1.2644,
+      "per_100": 60,
+      "text": "El caballero se volvió a su escudero y dijo:\n— Señor, creyendo mi deseo, de tercerar a todas sepulturas que ha visto cruel contento lo he de canta por mi parte, y a mí me serviere, no se os lo desasí bien a desear. Pero de diciencia fama si cr"
+    },
+    {
+      "step": 1500,
+      "seconds": 256.6,
+      "val_loss": 1.2041,
+      "per_100": 62,
+      "text": "El caballero se volvió a su escudero y dijo:\n— Señor, creado que puede ser loedo de un solas y por acudir a la vida para mí me viene a más dicha que con el mundo; que vuesa merced, señor mío, que así vuestra merced, señor caballero andante que"
+    },
+    {
+      "step": 2000,
+      "seconds": 338.3,
+      "val_loss": 1.1816,
+      "per_100": 63,
+      "text": "El caballero se volvió a su escudero y dijo:\n— Señor, ¿espenas ha de estar enemigos para ensartar a ese casa?\n— Está a Dios me lo era mi señora de mi caballero, que me ha de hacer en Lotario y de mi padre? Y ¿qué bestió el dios que tenían las "
+    },
+    {
+      "step": 3000,
+      "seconds": 499.7,
+      "val_loss": 1.1609,
+      "per_100": 64,
+      "text": "El caballero se volvió a su escudero y dijo:\n— «Y que creo que se vio que Lotario le acabó sobre el cuerpo alguna vencimiento con ella, toda la de Sancho que el cuarto había dicho, y, como salió descubierto de su belleza y diole palabra, se le"
+    },
+    {
+      "step": 4000,
+      "seconds": 657.9,
+      "val_loss": 1.1762,
+      "per_100": 64,
+      "text": "El caballero se volvió a su escudero y dijo:\n— Señor, ¿no te ha de hallar el engaño poeta, sino que te digo que el decir que estos refranes son de pocos árboles y más que necesidades? ¿No es posible que fue necesidad de deciros que tengan loco"
+    },
+    {
+      "step": 5000,
+      "seconds": 820.4,
+      "val_loss": 1.1959,
+      "per_100": 65,
+      "text": "El caballero se volvió a su escudero y dijo:\n— Señor, ¿no te ha de haber dado por ventura alguna barca de cabras de parte que te corta, y déjenme ahora bien a montar, que no hace pan toda la cosa? ¿Quién no fue el estudiante que para aquella n"
+    }
+  ]
+}

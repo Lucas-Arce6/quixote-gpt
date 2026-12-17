@@ -19,7 +19,7 @@ from pathlib import Path
 import torch
 
 from minigpt.bigram import CountedBigram, LearnedBigram, Unigram, pair_shares
-from minigpt.books import BOOKS, BOOKS_DIR, BookSource, load_book
+from minigpt.books import BOOKS, BOOKS_DIR, QUIXOTES, BookSource, load_book
 from minigpt.config import BigramConfig, TrainConfig, split_overrides, with_overrides
 from minigpt.device import pick_device
 from minigpt.metrics import Score, evaluate, uniform_score
@@ -178,7 +178,7 @@ def main(argv: list[str] | None = None) -> int:
     except (ValueError, RuntimeError) as err:
         raise SystemExit(f"Perilla mal puesta: {err}") from None
 
-    keys = list(BOOKS) if args.book == "all" else [args.book]
+    keys = list(QUIXOTES) if args.book == "all" else [args.book]
     try:
         texts = {key: load_book(key, args.books_dir) for key in keys}
     except FileNotFoundError as err:

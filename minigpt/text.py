@@ -20,6 +20,9 @@ import torch
 # texto de todo el libro (el principio, el medio y el final), no solo de los últimos capítulos.
 SPLIT_CHUNK = 10_000
 SPLIT_EVERY = 20
+# Un libro corto (el Martín Fierro, 188.000 letras) no llega a 20 bloques de 10.000: el bloque se
+# achica hasta que el libro dé al menos estas vueltas de 20 bloques.
+SPLIT_MIN_ROUNDS = 5
 
 
 @dataclass(frozen=True)
@@ -67,8 +70,22 @@ class Splits:
     test: torch.Tensor  # el examen (no se mira hasta la etapa 4)
 
 
-def split_three(ids: torch.Tensor, chunk: int = SPLIT_CHUNK, every: int = SPLIT_EVERY) -> Splits:
-    """Reparte el libro en estudio, simulacro y examen, por bloques (ver SPLIT_CHUNK)."""
+def split_chunk(letters: int, every: int = SPLIT_EVERY) -> int:
+    """El largo de cada bloque del reparto: 10.000 letras, o menos si el libro es corto.
+
+    Un Quijote (2 millones de letras) da diez vueltas de 20 bloques de 10.000. El Martín Fierro no
+    llega ni a una: el bloque se achica para que dé SPLIT_MIN_ROUNDS vueltas (unas 1.900 letras).
+    """
+    return max(1, min(SPLIT_CHUNK, letters // (every * SPLIT_MIN_ROUNDS)))
+
+
+def split_three(ids: torch.Tensor, chunk: int | None = None, every: int = SPLIT_EVERY) -> Splits:
+    """Reparte el libro en estudio, simulacro y examen, por bloques (ver SPLIT_CHUNK).
+
+    Sin `chunk`, el largo del bloque sale del largo del libro (`split_chunk`).
+    """
+    if chunk is None:
+        chunk = split_chunk(len(ids), every)
     blocks = torch.split(ids, chunk)
     train = [b for i, b in enumerate(blocks) if i % every < every - 2]
     val = [b for i, b in enumerate(blocks) if i % every == every - 2]
@@ -79,6 +96,21 @@ def split_three(ids: torch.Tensor, chunk: int = SPLIT_CHUNK, every: int = SPLIT_
             f"{every} bloques de {chunk} (hacen falta al menos {every * chunk - chunk + 1})"
         )
     return Splits(train=torch.cat(train), val=torch.cat(val), test=torch.cat(test))
+
+
+def study_sample(data: torch.Tensor, letters: int, pieces: int = 20) -> torch.Tensor:
+    """Un pedazo fijo del estudio: `pieces` tramos seguidos, repartidos parejo por todo el libro.
+
+    Sirve para tomarle al modelo la nota del estudio igual que la del simulacro (en modo examen y
+    con el mismo largo), así las dos curvas se pueden comparar. Siempre devuelve el mismo pedazo.
+    """
+    if letters >= len(data):
+        return data
+    # Tramos casi iguales (los primeros, una letra más si no se reparte justo) y sus comienzos
+    # repartidos parejo, del principio del libro hasta que el último termina en el final.
+    sizes = [letters // pieces + (i < letters % pieces) for i in range(pieces)]
+    starts = torch.linspace(0, len(data) - max(sizes), pieces).long().tolist()
+    return torch.cat([data[start : start + size] for start, size in zip(starts, sizes)])
 
 
 def get_batch(

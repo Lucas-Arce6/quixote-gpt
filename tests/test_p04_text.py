@@ -3,7 +3,15 @@
 import pytest
 import torch
 
-from minigpt.text import SPLIT_CHUNK, SPLIT_EVERY, Vocab, get_batch, split_three
+from minigpt.text import (
+    SPLIT_CHUNK,
+    SPLIT_EVERY,
+    Vocab,
+    get_batch,
+    split_chunk,
+    split_three,
+    study_sample,
+)
 
 QUIJOTE = "¿Qué?—dijo Sancho. En un lugar de la Mancha, de cuyo nombre no quiero acordarme."
 
@@ -60,6 +68,32 @@ def test_split_proportions():
 def test_short_text_refuses_split():
     with pytest.raises(ValueError, match="muy corto"):
         split_three(torch.arange(15), chunk=10, every=20)
+
+
+def test_split_chunk_shrinks_for_a_short_book():
+    """El Martín Fierro (unas 188.000 letras) no llega a 20 bloques de 10.000: el bloque se achica."""
+    assert split_chunk(2_066_108) == SPLIT_CHUNK  # un Quijote: igual que siempre
+    assert split_chunk(188_000) == 1_880  # cinco vueltas de 20 bloques
+    splits = split_three(torch.arange(188_000))
+    for part in (splits.val, splits.test):
+        assert 0.04 * 188_000 < len(part) < 0.06 * 188_000
+
+
+def test_split_of_a_quixote_is_unchanged():
+    ids = torch.arange(2_066_108)
+    assert torch.equal(split_three(ids).val, split_three(ids, chunk=SPLIT_CHUNK).val)
+
+
+def test_study_sample_spreads_over_the_book():
+    """Un pedazo fijo del estudio, repartido en pedazos seguidos a lo largo de todo el libro."""
+    data = torch.arange(100_000)
+    sample = study_sample(data, 5_000, pieces=10)
+    assert len(sample) == 5_000
+    assert torch.equal(study_sample(data, 5_000, pieces=10), sample)  # siempre el mismo
+    assert sample[0] == 0 and sample[-1] > 90_000  # del principio y del final
+    pieces = sample.split(500)
+    assert all(torch.equal(p, torch.arange(p[0], p[0] + 500)) for p in pieces)  # seguidos
+    assert torch.equal(study_sample(data, 200_000), data)  # si pide más de lo que hay, todo
 
 
 def test_batch_targets_are_next_letter():

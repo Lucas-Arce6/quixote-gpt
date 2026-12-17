@@ -5,10 +5,10 @@ from http.client import IncompleteRead
 from urllib.error import URLError
 
 import pytest
-from test_p04_books import FAKE, FAKE_RAW
+from test_p04_books import FAKE, FAKE_RAW, FIERRO, IDA, VUELTA
 
 import get_book
-from minigpt.books import BOOKS
+from minigpt.books import BOOKS, QUIXOTES
 
 
 @pytest.fixture
@@ -81,7 +81,8 @@ def test_main_fetches_every_book(tmp_path, monkeypatch, fake_download):
     monkeypatch.setattr(get_book, "BOOKS", small)
     assert get_book.main(["--books-dir", str(tmp_path)]) == 0
     assert sorted(p.name for p in tmp_path.iterdir()) == ["quijote_es.txt", "quixote_en.txt"]
-    assert sorted(fake_download) == sorted(source.url for source in BOOKS.values())
+    # --book all son los dos Quijotes: el Martín Fierro se pide por nombre.
+    assert sorted(fake_download) == sorted(BOOKS[key].url for key in QUIXOTES)
 
 
 def test_download_cut_halfway_explains(tmp_path, monkeypatch):
@@ -109,3 +110,31 @@ def test_from_file_not_utf8_explains(tmp_path):
     with pytest.raises(SystemExit) as err:
         get_book.fetch_book(FAKE, tmp_path / "books", from_file=saved)
     assert "UTF-8" in str(err.value)
+
+
+def test_fetch_a_book_of_two_files(tmp_path, monkeypatch, capsys):
+    urls = []
+
+    def download(url, timeout=60):
+        urls.append(url)
+        return IDA if url.endswith("ida.txt") else VUELTA
+
+    monkeypatch.setattr(get_book, "download", download)
+    path = get_book.fetch_book(FIERRO, tmp_path)
+    assert urls == [part.url for part in FIERRO.parts]
+    text = path.read_text(encoding="utf-8")
+    assert text.startswith("Aquí me pongo a cantar\n")
+    assert "Atención pido al silencio" in text
+    assert "1193" not in text
+
+
+def test_from_file_needs_one_file_per_part(tmp_path, fake_download):
+    ida = tmp_path / "ida.txt"
+    ida.write_text(IDA, encoding="utf-8")
+    with pytest.raises(SystemExit, match="2 archivos"):
+        get_book.fetch_book(FIERRO, tmp_path / "books", from_file=[ida])
+    vuelta = tmp_path / "vuelta.txt"
+    vuelta.write_text(VUELTA, encoding="utf-8")
+    path = get_book.fetch_book(FIERRO, tmp_path / "books", from_file=[ida, vuelta])
+    assert "Atención pido" in path.read_text(encoding="utf-8")
+    assert fake_download == []

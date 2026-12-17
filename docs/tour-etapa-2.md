@@ -19,7 +19,7 @@ entrena un par de minutos en tu GPU y muestra a dónde mira. Lo medido en tu com
 | La letra más común | nada | 19 · 3,01 | 18 · 3,01 |
 | Bigrama contado (etapa 1) | 1 letra | 30 · 2,35 | 30 · 2,27 |
 | **Mini-GPT de bolsillo, 1.000 pasos (2 min)** | 256 letras | **58 · 1,36** | **57 · 1,39** |
-| El de fábrica, entrenado de verdad (etapa 3) | 256 letras | ¿? | ¿? |
+| El de fábrica, entrenado de verdad (etapa 3, 13 min) | 256 letras | 65 · 1,13 | 64 · 1,16 |
 
 Casi duplica al bigrama en dos minutos. Y escribe palabras de verdad: "Don Quijote, y se quedó
 debe ser por el duque tiener a su así en barbero lo que por parte que te certa, todo Sancho...".

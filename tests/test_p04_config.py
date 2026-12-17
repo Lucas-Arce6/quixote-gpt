@@ -20,6 +20,9 @@ def test_defaults():
     assert (train.steps, train.batch_size) == (5000, 64)
     assert (train.lr, train.weight_decay, train.eval_every) == (1e-3, 0.0, 250)
     assert (train.seed, train.device) == (0, "auto")
+    # Las perillas de la etapa 3, de fábrica, dejan el lazo como en las etapas 1 y 2.
+    assert (train.warmup_steps, train.schedule, train.min_lr) == (0, "constant", 1e-4)
+    assert (train.grad_clip, train.precision) == (0.0, "fp32")
     bigram = BigramConfig()
     assert (bigram.smoothing, bigram.sample_letters, bigram.temperature) == (1.0, 300, 1.0)
     assert bigram.block_size == 256
@@ -49,6 +52,11 @@ def test_overrides_parse_types():
         (TrainConfig, "device=gpu", "device"),
         (TrainConfig, "weight_decay=-0.1", "weight_decay"),
         (TrainConfig, "steps=muchos", "steps"),
+        (TrainConfig, "warmup_steps=-1", "warmup_steps"),
+        (TrainConfig, "schedule=linear", "schedule"),
+        (TrainConfig, "min_lr=-0.1", "min_lr"),
+        (TrainConfig, "grad_clip=-1", "grad_clip"),
+        (TrainConfig, "precision=bf16", "precision"),
         (BigramConfig, "smoothing=0", "smoothing"),
         (BigramConfig, "temperature=0", "temperature"),
         (BigramConfig, "sample_letters=0", "sample_letters"),
@@ -62,6 +70,19 @@ def test_overrides_parse_types():
 def test_invalid_values_explain(kind, pair, knob):
     with pytest.raises(ValueError, match=knob):
         with_overrides(kind(), [pair])
+
+
+def test_min_lr_above_lr_only_matters_with_the_cosine():
+    with pytest.raises(ValueError, match="min_lr"):
+        with_overrides(TrainConfig(), ["schedule=cosine", "min_lr=0.01"])  # lr es 0,001
+    # Con el lr fijo min_lr no se usa: un lr chico no choca con el min_lr de fábrica.
+    assert with_overrides(TrainConfig(), ["lr=0.00001"]).lr == 1e-5
+
+
+def test_bf16_explains_why_not():
+    """La 2060 no tiene bf16: el mensaje lo dice, para que nadie lo pruebe a ciegas."""
+    with pytest.raises(ValueError, match="2060"):
+        with_overrides(TrainConfig(), ["precision=bf16"])
 
 
 def test_heads_must_split_the_width_evenly():

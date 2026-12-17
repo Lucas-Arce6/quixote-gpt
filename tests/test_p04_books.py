@@ -7,9 +7,12 @@ import pytest
 from minigpt.books import (
     BOOKS,
     BOOKS_DIR,
+    QUIXOTES,
     BookFormatError,
+    BookPart,
     BookSource,
     clean,
+    clean_parts,
     fingerprint,
     load_book,
 )
@@ -146,7 +149,8 @@ def test_load_book_unknown_key_lists_books():
 
 
 def test_the_two_quixotes():
-    assert set(BOOKS) == {"quixote-en", "quijote-es"}
+    assert QUIXOTES == ("quixote-en", "quijote-es")
+    assert set(BOOKS) == {"quixote-en", "quijote-es", "fierro"}
     assert BOOKS["quixote-en"].url == "https://www.gutenberg.org/ebooks/996.txt.utf-8"
     assert BOOKS["quijote-es"].url == "https://www.gutenberg.org/ebooks/2000.txt.utf-8"
     assert BOOKS["quijote-es"].first_words == "En un lugar de la Mancha"
@@ -164,3 +168,108 @@ def test_real_books_are_clean(key):
     assert ".jpg" not in text
     assert "_" not in text
     assert text.endswith("\n") and not text.endswith("\n\n")
+
+
+def gutenberg(title: str, body: list[str]) -> str:
+    """Un archivo de Gutenberg de mentira con ese cuerpo, entre las marcas de inicio y fin."""
+    return "\r\n".join(
+        [
+            f"The Project Gutenberg eBook of {title}",
+            f"*** START OF THE PROJECT GUTENBERG EBOOK {title.upper()} ***",
+            *body,
+            f"End of Project Gutenberg's {title}",
+            f"*** END OF THE PROJECT GUTENBERG EBOOK {title.upper()} ***",
+            "Section 1. General Terms of Use",
+        ]
+    )
+
+
+IDA = gutenberg(
+    "El Gaucho Martín Fierro",
+    [
+        "Buenos Aires, 1872.",
+        "",
+        "1",
+        "Aquí me pongo a cantar",
+        "Al compás de la vigüela,  ",
+        "",
+        "",
+        "",
+        "2",
+        "Pido a los Santos del Cielo",
+        "Que ayuden mi pensamiento;",
+        "",
+    ],
+)
+VUELTA = gutenberg(
+    "La Vuelta de Martín Fierro",
+    [
+        "Prólogo del autor.",
+        "",
+        "I",
+        "",
+        "MARTÍN FIERRO",
+        "",
+        "396",
+        "Atención pido al silencio",
+        "y silencio a la atención,",
+        "",
+        "XXIII",
+        "       *       *       *",
+        "",
+        "EL MORENO",
+        "",
+        "1193",
+        "sino para bien de todos.",
+        "",
+        "",
+        "FIN",
+        "",
+    ],
+)
+FIERRO = BookSource(
+    key="fierro-fake",
+    title="Martín Fierro de mentira",
+    language="es",
+    url="https://example.invalid/ida.txt",
+    filename="fierro.txt",
+    first_words="Aquí me pongo a cantar",
+    sample_start="Aquí",
+    min_chars=1,
+    unwrap=False,
+    more=(BookPart("https://example.invalid/vuelta.txt", "Atención pido al silencio"),),
+)
+
+
+def test_verse_keeps_lines_and_drops_the_marks():
+    """En verso: los renglones quedan como están, sin números de estrofa, de canto ni el FIN."""
+    text = clean_parts([IDA, VUELTA], FIERRO)
+    assert text == (
+        "Aquí me pongo a cantar\nAl compás de la vigüela,\n\n"
+        "Pido a los Santos del Cielo\nQue ayuden mi pensamiento;\n\n"
+        "Atención pido al silencio\ny silencio a la atención,\n\n"
+        "EL MORENO\n\nsino para bien de todos.\n"
+    )
+
+
+def test_parts_are_cleaned_in_order_and_counted_whole():
+    assert FIERRO.parts == (
+        BookPart("https://example.invalid/ida.txt", "Aquí me pongo a cantar"),
+        BookPart("https://example.invalid/vuelta.txt", "Atención pido al silencio"),
+    )
+    with pytest.raises(BookFormatError, match="2 archivos"):
+        clean_parts([IDA], FIERRO)
+    with pytest.raises(BookFormatError, match="Atención pido"):
+        clean_parts([IDA, IDA], FIERRO)  # la segunda parte no es La Vuelta
+    whole = len(clean_parts([IDA, VUELTA], FIERRO))
+    with pytest.raises(BookFormatError, match="letras"):
+        clean_parts([IDA, VUELTA], replace(FIERRO, min_chars=whole + 1))
+
+
+def test_the_fierro():
+    fierro = BOOKS["fierro"]
+    assert [part.url for part in fierro.parts] == [
+        "https://www.gutenberg.org/ebooks/14765.txt.utf-8",
+        "https://www.gutenberg.org/ebooks/15066.txt.utf-8",
+    ]
+    assert not fierro.unwrap and fierro.language == "es"

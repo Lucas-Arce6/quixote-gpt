@@ -16,6 +16,11 @@ INK = "#2a1d13"  # la tinta: texto principal
 INK_SOFT = "#6b5a48"  # la tinta aguada: texto secundario (5,8:1 sobre el papel)
 ACCENT = "#a8322a"  # el rojo de las mayúsculas pintadas: solo para marcar
 INK_RAMP = ("#c2a37a", "#9a774f", "#715336", "#4a3524", INK)  # del más claro al más oscuro
+# Dos líneas que se comparan (la curva de entrenamiento): el azul de lapislázuli y el ocre de los
+# manuscritos. Validados con el script de dataviz sobre el papel: los dos con color de verdad, se
+# distinguen también con daltonismo (ΔE 21) y tienen contraste 3:1 con el papel.
+LAPIS = "#1f6aa8"  # el simulacro: la que importa
+OCHRE = "#a8742a"  # el estudio
 
 FONT_FAMILY = "DejaVu Serif"  # provisoria: la definitiva llega con las maquetas de la etapa 5
 

@@ -10,6 +10,9 @@ es el futuro, y la atención nunca lo mira.
 
 `plot_training_curves` dibuja cómo bajó la sorpresa mientras entrenaba, en el estudio y en el
 simulacro: el gráfico para ver si aprende o memoriza.
+
+`plot_temperature_bars` dibuja las chances de la próxima letra con distintas temperaturas: el
+mismo modelo, el mismo texto, el dado más o menos cargado. Es un adelanto de la lupa.
 """
 
 import math
@@ -43,6 +46,7 @@ from minigpt.theme import (
 # mayúsculas, los signos y las tildes también están en la planilla, pero no entran en el dibujo.
 PLOT_LETTERS = " abcdefghijklmnñopqrstuvwxyz"
 SPACE_SIGN = "␣"
+NEWLINE_SIGN = "⏎"
 COLOR_TICKS = (0, 1, 5, 20, 50, 100)  # "de cada 100 veces"
 ATTENTION_TICKS = (0, 5, 20, 50, 100)  # "de cada 100 partes de su atención"
 
@@ -442,3 +446,118 @@ def _draw_curve(ax, panel: CurvePanel) -> None:
             va="bottom",
         )
     ax.set_title(panel.title, loc="left", fontsize=12.5, color=INK, pad=10)
+
+
+def _letter_name(letter: str) -> str:
+    """Cómo se ve una letra en un gráfico: el espacio y el salto de línea, con un signo."""
+    return {" ": SPACE_SIGN, "\n": NEWLINE_SIGN}.get(letter, letter)
+
+
+def temperature_rows(
+    chances_by_panel: list[torch.Tensor], vocab: Vocab, letters: int = 8
+) -> list[tuple[str, list[float]]]:
+    """Las filas del gráfico de la temperatura: las mismas letras en todas las planillas.
+
+    Elige las `letters` letras con más chance en promedio (así ninguna planilla manda) y junta
+    todas las demás en una última fila, "otras N": la que crece cuando el dado se calienta.
+    Devuelve, por fila, el nombre de la letra y su chance en cada planilla (de 0 a 1).
+    """
+    stacked = torch.stack([c.float() for c in chances_by_panel])  # (planillas, V)
+    order = stacked.mean(dim=0).argsort(descending=True).tolist()
+    top, rest = order[:letters], order[letters:]
+    rows = [(_letter_name(vocab.chars[i]), stacked[:, i].tolist()) for i in top]
+    if rest:
+        rows.append((f"otras {len(rest)}", stacked[:, rest].sum(dim=1).tolist()))
+    return rows
+
+
+def _percent(value: float) -> str:
+    if value == 0:
+        return "0"
+    return "<1 %" if value < 0.01 else f"{round(value * 100)} %"
+
+
+def plot_temperature_bars(
+    context: str,
+    panels: list[tuple[str, torch.Tensor]],
+    vocab: Vocab,
+    path: Path,
+    letters: int = 8,
+) -> Path:
+    """Dibuja las chances de la próxima letra después de `context`, una planilla por temperatura.
+
+    Cada planilla recibe un título ("0,5: prudente") y las chances de cada letra del vocabulario,
+    ya cargadas con su temperatura (`sampling.letter_chances`). Las letras son las mismas en
+    todas, en el mismo orden, así se ve cómo cambia cada barra.
+    """
+    if not panels:
+        raise ValueError("hace falta al menos una planilla para dibujar")
+    for title, chances in panels:
+        if chances.shape != (vocab.size,):
+            raise ValueError(
+                f'"{title}": hay {chances.numel()} chances para {vocab.size} letras del vocabulario'
+            )
+    rows = temperature_rows([chances for _, chances in panels], vocab, letters)
+    names = [name for name, _ in rows]
+    widest = max(max(values) for _, values in rows)  # la misma escala en todas las planillas
+    style = {"font.family": FONT_FAMILY, "text.color": INK}
+    with plt.rc_context(style):
+        fig, axes = plt.subplots(
+            1,
+            len(panels),
+            figsize=(3.3 * len(panels) + 0.9, 0.42 * len(rows) + 2.6),
+            facecolor=PAPER,
+            squeeze=False,
+        )
+        for col, (ax, (title, _)) in enumerate(zip(axes[0], panels, strict=True)):
+            values = [row[1][col] for row in rows]
+            colors = [INK_RAMP[3]] * len(values)
+            if len(rows) > letters:
+                colors[-1] = INK_RAMP[0]  # "las otras": contexto, más clara
+            ypos = range(len(rows))
+            ax.barh(ypos, values, color=colors, height=0.68)
+            ax.set_facecolor(PAPER)
+            ax.set_xlim(0, widest * 1.3)
+            ax.set_ylim(len(rows) - 0.4, -0.6)
+            ax.set_yticks(list(ypos))
+            ax.set_yticklabels(names if col == 0 else [""] * len(names), fontsize=13)
+            if col == 0 and len(rows) > letters:
+                ax.get_yticklabels()[-1].set_fontsize(9.5)  # "otras 83": más chica, es el resto
+                ax.get_yticklabels()[-1].set_color(INK_SOFT)
+            ax.set_xticks([])
+            for side in ("top", "right", "bottom"):
+                ax.spines[side].set_visible(False)
+            ax.spines["left"].set_color(INK_SOFT)
+            ax.tick_params(length=0, pad=6)
+            for y, value in zip(ypos, values, strict=True):
+                ax.text(
+                    value + widest * 0.03,
+                    y,
+                    _percent(value),
+                    va="center",
+                    fontsize=9.5,
+                    color=INK_SOFT,
+                )
+            ax.set_title(title, loc="left", fontsize=11.5, color=INK, pad=8)
+        shown = context[-40:].replace("\n", " / ")
+        fig.suptitle(
+            "La temperatura carga el dado", x=0.03, y=0.98, ha="left", fontsize=16, color=INK
+        )
+        fig.text(
+            0.03,
+            0.98 - 0.5 / fig.get_figheight(),
+            f"¿Qué letra sigue a «…{shown}»? Las mismas apuestas del modelo, con el dado más o "
+            "menos cargado:\nfrío, casi siempre la favorita; caliente, las chances se emparejan y "
+            "pueden salir letras que no van.",
+            ha="left",
+            va="top",
+            fontsize=9.5,
+            color=INK_SOFT,
+            linespacing=1.5,
+        )
+        top = 1 - 1.4 / fig.get_figheight()
+        fig.subplots_adjust(left=0.08, right=0.98, top=top, bottom=0.04, wspace=0.18)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(path, dpi=160, facecolor=PAPER)
+        plt.close(fig)
+    return path

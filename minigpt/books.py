@@ -102,6 +102,22 @@ BOOKS = {
 }
 # Los dos Quijotes: lo que entrenan los programas con --book all. El Martín Fierro se pide aparte.
 QUIXOTES = ("quixote-en", "quijote-es")
+# La frase que continúan los modelos al escribir ("aprendiendo a escribir" y `write.py`). En los
+# Quijotes no está tal cual en el libro (hay un test): si estuviera, el modelo podría recitarla de
+# memoria y parecería que escribe mejor de lo que escribe. En el Martín Fierro sí es el primer
+# verso: ahí lo que se quiere ver es si lo recita.
+WRITING_STARTS = {
+    "quixote-en": "The knight turned to his squire and said",
+    "quijote-es": "El caballero se volvió a su escudero y dijo",
+    "fierro": "Aquí me pongo a cantar",
+}
+
+
+def writing_start(key: str) -> str:
+    """La frase con la que empieza a escribir el modelo de un libro."""
+    if key not in BOOKS:
+        raise KeyError(f'el libro "{key}" no existe. Los que hay: {", ".join(BOOKS)}')
+    return WRITING_STARTS.get(key, BOOKS[key].sample_start)
 
 
 class BookFormatError(ValueError):

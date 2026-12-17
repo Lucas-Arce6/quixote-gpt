@@ -29,14 +29,22 @@ from typing import Any
 import torch
 
 from minigpt.bigram import CountedBigram, Unigram
-from minigpt.books import BOOKS, BOOKS_DIR, QUIXOTES, BookSource, fingerprint, load_book
+from minigpt.books import (
+    BOOKS,
+    BOOKS_DIR,
+    QUIXOTES,
+    WRITING_STARTS,
+    BookSource,
+    fingerprint,
+    load_book,
+)
 from minigpt.config import GPTConfig, TrainConfig, split_overrides, with_overrides
 from minigpt.device import pick_device
 from minigpt.metrics import Score, evaluate, uniform_score
 from minigpt.model import GPT, count_parameters
 from minigpt.plots import CurvePanel, plot_training_curves
 from minigpt.sampling import generate
-from minigpt.storage import load_model, save_model
+from minigpt.storage import book_split, load_model, save_model
 from minigpt.text import Vocab, split_three
 from minigpt.training import EvalPoint, train, uses_fp16
 
@@ -53,14 +61,9 @@ FACTORY_TRAINING = TrainConfig(
     precision="fp16",
     eval_every=250,
 )
-# La frase que continúa en "aprendiendo a escribir". No está tal cual en el libro (hay un test):
-# si estuviera, el modelo podría recitarla de memoria y parecería que escribe mejor de lo que
-# escribe. En el Martín Fierro sí es el primer verso: ahí lo que se quiere ver es si lo recita.
-LEARNING_STARTS = {
-    "quixote-en": "The knight turned to his squire and said",
-    "quijote-es": "El caballero se volvió a su escudero y dijo",
-    "fierro": "Aquí me pongo a cantar",
-}
+# La frase que continúa en "aprendiendo a escribir" (la misma que usa write.py): en los Quijotes
+# no está tal cual en el libro, ver `minigpt/books.py`.
+LEARNING_STARTS = WRITING_STARTS
 # En qué momento del entrenamiento se guarda una muestra: más seguido al principio, cuando más
 # cambia (con 5.000 pasos: 0, 25, 50, 100, 150, 200, 300... 4.000 y 5.000).
 LEARNING_FRACTIONS = (0, 0.005, 0.01, 0.02, 0.03, 0.04, 0.06, 0.08, 0.1, 0.14, 0.2, 0.3, 0.4)
@@ -69,6 +72,7 @@ LEARNING_LETTERS = 200  # cuántas letras escribe en cada muestra
 LEARNING_TEMPERATURE = 0.8  # un poco prudente: se lee mejor (la perilla es la etapa 4)
 LEARNING_SEED = 0  # la misma en todas las muestras: así lo único que cambia es el modelo
 FINAL_LETTERS = 400  # la muestra final, con el mejor modelo
+KEEP = ("best", "last")  # qué modelo se guarda: el mejor en el simulacro o el último
 
 
 def learning_steps(total: int) -> list[int]:
@@ -84,7 +88,7 @@ class TrainResult:
     label: str  # "GPT de fábrica" o "GPT con perillas"
     scores: dict[str, Score]  # la vara de cada modelo en el simulacro, de peor a mejor
     history: list[EvalPoint]
-    best: EvalPoint  # la medición del modelo guardado
+    best: EvalPoint  # la medición del modelo guardado (el mejor, o el último con keep="last")
     samples: dict[str, Any]  # "aprendiendo a escribir": la frase y una muestra por momento
     final_sample: str  # lo que escribe el mejor modelo al final
     card: dict[str, Any]  # la ficha del modelo
@@ -157,8 +161,15 @@ def run_book(
     *,
     checkpoints: Path,
     say: Callable[..., None] = say_now,
+    keep: str = "best",
 ) -> TrainResult:
-    """Entrena el GPT con un libro, guarda el mejor según el simulacro y junta las muestras."""
+    """Entrena el GPT con un libro, guarda el mejor según el simulacro y junta las muestras.
+
+    Con `keep="last"` guarda el último en vez del mejor: sirve para ver qué pasa si no se elige
+    (con el Martín Fierro, un modelo que recita el libro).
+    """
+    if keep not in KEEP:
+        raise ValueError(f'"keep" tiene que ser {" o ".join(KEEP)}, y llegó "{keep}"')
     vocab = Vocab.from_text(text)
     splits = split_three(vocab.encode(text))
     device = pick_device(train_cfg.device)
@@ -208,7 +219,7 @@ def run_book(
     routine: EvalPoint | None = None  # la última medición de rutina (cada eval_every pasos)
     told_how_long = False
 
-    def card_for(point: EvalPoint, seconds: float) -> dict[str, Any]:
+    def card_for(point: EvalPoint, seconds: float, kept: str) -> dict[str, Any]:
         """La ficha del modelo: todo lo necesario para saber qué es y de dónde salió."""
         return {
             "book": source.key,
@@ -219,7 +230,9 @@ def run_book(
             "parameters": parameters,
             "gpt": asdict(gpt_cfg),
             "train": asdict(train_cfg),
-            "best_step": point.step,
+            "best_step": point.step,  # el paso del modelo guardado
+            "kept": kept,  # "best": el mejor en el simulacro; "last": el último
+            "split": book_split(text),  # cómo se repartió en tres pilas (se comprueba al cargar)
             "steps": train_cfg.steps,
             "minutes": round(seconds / 60, 2),
             "val": score_dict(point.val),
@@ -244,7 +257,9 @@ def run_book(
             # Una copia en la CPU (la del modelo sigue cambiando) y otra en el disco: si el
             # entrenamiento se corta, queda el mejor hasta ahí.
             best_state = {k: v.detach().to("cpu", copy=True) for k, v in model.state_dict().items()}
-            save_model(checkpoint, model, vocab, card_for(point, point.seconds))
+            # Mientras entrena se guarda siempre el mejor, también con keep="last": si se corta
+            # antes del final, lo que queda es el mejor, y su ficha lo dice.
+            save_model(checkpoint, model, vocab, card_for(point, point.seconds, "best"))
             line += " · guardado (el mejor hasta ahora)"
         say(line)
         if point.step in moments:
@@ -282,10 +297,14 @@ def run_book(
         extra_steps=moments,
     )
     assert best is not None  # la medición del paso 0 siempre existe
-    model.load_state_dict(best_state)  # de vuelta al mejor, para la muestra final y la ficha
-    card = card_for(best, history[-1].seconds)
+    if keep == "last":
+        saved = history[-1]  # el último, aunque haya empeorado
+    else:
+        saved = best
+        model.load_state_dict(best_state)  # de vuelta al mejor, para la muestra final y la ficha
+    card = card_for(saved, history[-1].seconds, keep)
     save_model(checkpoint, model, vocab, card)
-    scores[f"{label} (paso {thousands(best.step)})"] = best.val
+    scores[f"{label} (paso {thousands(saved.step)})"] = saved.val
 
     say("\nLa vara en el simulacro (texto que ninguno usó para aprender):")
     for name, score in scores.items():
@@ -293,14 +312,15 @@ def run_book(
     final = write_sample(
         model, vocab, start, FINAL_LETTERS, temperature=LEARNING_TEMPERATURE, seed=LEARNING_SEED
     )
-    say(f"\nAsí escribe el mejor (paso {thousands(best.step)}):")
+    which = "el último" if keep == "last" else "el mejor"
+    say(f"\nAsí escribe {which} (paso {thousands(saved.step)}):")
     say(f'  "{final}"')
     return TrainResult(
         source=source,
         label=label,
         scores=scores,
         history=history,
-        best=best,
+        best=saved,
         samples={
             "book": source.key,
             "start": start,
@@ -391,6 +411,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--models-dir", type=Path, help="dejar además una copia en fp16 para la app"
     )
+    parser.add_argument(
+        "--keep",
+        choices=KEEP,
+        default="best",
+        help="best: guardar el mejor en el simulacro (de fábrica); last: el último",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -419,7 +445,9 @@ def main(argv: list[str] | None = None) -> int:
     args.out.mkdir(parents=True, exist_ok=True)
     results = []
     for key in keys:
-        result = run_book(BOOKS[key], texts[key], train_cfg, gpt_cfg, checkpoints=args.checkpoints)
+        result = run_book(
+            BOOKS[key], texts[key], train_cfg, gpt_cfg, checkpoints=args.checkpoints, keep=args.keep
+        )
         write_json(args.out / f"{key}-ficha.json", result.card)
         write_json(args.out / f"{key}-muestras.json", result.samples)
         if args.models_dir is not None:
@@ -443,7 +471,8 @@ def main(argv: list[str] | None = None) -> int:
     plot_training_curves(panels, args.out / "curvas.png")
     summary = write_summary(results, args.out / "resumen.md")
     print(f"\nGuardé la curva, las fichas, las muestras y el resumen en {summary.parent}.")
-    print(f"Los modelos (el mejor de cada libro) están en {args.checkpoints}.")
+    which = "el último" if args.keep == "last" else "el mejor"
+    print(f"Los modelos ({which} de cada libro) están en {args.checkpoints}.")
     if args.models_dir is not None:
         print(f"Las copias en fp16 para la app están en {args.models_dir}.")
     return 0

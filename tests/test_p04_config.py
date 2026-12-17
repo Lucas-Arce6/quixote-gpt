@@ -9,6 +9,7 @@ from minigpt.config import (
     BigramConfig,
     GPTConfig,
     TrainConfig,
+    WriteConfig,
     split_overrides,
     with_overrides,
 )
@@ -141,3 +142,25 @@ def test_knob_in_two_boxes_is_refused():
 
     with pytest.raises(TypeError, match=r'"lr".*TrainConfig.*ModelConfig'):
         split_overrides([], TrainConfig, ModelConfig)
+
+
+def test_write_defaults():
+    cfg = WriteConfig()
+    assert (cfg.letters, cfg.temperature, cfg.top_k, cfg.seed) == (600, 0.8, 0, 0)
+    assert (cfg.min_words, cfg.samples, cfg.control, cfg.device) == (4, 5, 20, "auto")
+
+
+@pytest.mark.parametrize(
+    "pair",
+    ["letters=0", "temperature=0", "temperature=-1", "top_k=-1", "seed=-1", "min_words=0",
+     "samples=0", "control=0", "device=tpu"],
+)  # fmt: skip
+def test_write_rejects_bad_values(pair):
+    name = pair.split("=")[0]
+    with pytest.raises(ValueError, match=name):
+        with_overrides(WriteConfig(), [pair])
+
+
+def test_write_overrides():
+    cfg = with_overrides(WriteConfig(), ["temperature=1.5", "top_k=5"])
+    assert (cfg.temperature, cfg.top_k) == (1.5, 5)

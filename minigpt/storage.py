@@ -15,9 +15,10 @@ from typing import Any
 
 import torch
 
+from minigpt.books import BOOKS, BOOKS_DIR, fingerprint, load_book
 from minigpt.config import GPTConfig
 from minigpt.model import GPT
-from minigpt.text import Vocab
+from minigpt.text import SPLIT_EVERY, Vocab, split_chunk
 
 FORMAT = "quixote-gpt/1"  # cambia si cambia lo que hay adentro del archivo
 
@@ -85,3 +86,34 @@ def load_model(path: Path) -> Loaded:
     model.load_state_dict(weights)
     model.eval()
     return Loaded(model=model, vocab=vocab, gpt_cfg=gpt_cfg, card=payload["card"])
+
+
+def load_model_and_book(path: Path, books_dir: Path = BOOKS_DIR) -> tuple[Loaded, str]:
+    """Carga un modelo y el libro del que aprendió, y comprueba que es el mismo libro.
+
+    El libro sale de la ficha y su huella tiene que coincidir: si el libro cambió desde que se
+    entrenó, las tres pilas ya no son las mismas (el examen podría tener texto que estudió).
+    """
+    loaded = load_model(path)
+    key = loaded.card.get("book")
+    if key not in BOOKS:
+        raise ModelFileError(f"{path}: la ficha no dice de qué libro aprendió")
+    text = load_book(key, books_dir)
+    if fingerprint(text) != loaded.card.get("fingerprint"):
+        raise ModelFileError(
+            f"{path} aprendió con otra versión de {BOOKS[key].title} (la huella del libro no "
+            "coincide): las pilas de estudio, simulacro y examen no serían las mismas"
+        )
+    # Las fichas desde la etapa 4 anotan cómo se repartió el libro; las de antes, no (se
+    # entrenaron con el mismo reparto que hay hoy).
+    if "split" in loaded.card and loaded.card["split"] != book_split(text):
+        raise ModelFileError(
+            f"{path} se entrenó con otro reparto del libro en tres pilas ({loaded.card['split']}, "
+            f"hoy {book_split(text)}): el examen podría tener texto que estudió"
+        )
+    return loaded, text
+
+
+def book_split(text: str) -> dict[str, int]:
+    """Cómo se reparte un libro en tres pilas: el largo de cada bloque y cada cuántos se toman."""
+    return {"chunk": split_chunk(len(text)), "every": SPLIT_EVERY}

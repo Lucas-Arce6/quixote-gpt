@@ -12,7 +12,7 @@ from minigpt.books import BOOKS, load_book
 from minigpt.config import GPTConfig, TrainConfig
 from minigpt.metrics import Score, evaluate
 from minigpt.storage import load_model
-from minigpt.text import Vocab, split_three
+from minigpt.text import SPLIT_EVERY, Vocab, split_chunk, split_three
 from minigpt.training import EvalPoint
 
 TOY = ["n_layer=1", "n_head=2", "n_embd=16", "block_size=32", "dropout=0"]
@@ -118,13 +118,46 @@ def test_the_saved_model_is_the_best_not_the_last(books_dir, tmp_path):
         source, text, train_cfg, gpt_cfg, checkpoints=tmp_path / "g", say=lambda *a: None
     )
     best = min(result.history, key=lambda point: point.val.loss)
-    assert result.card["best_step"] == best.step
+    assert result.card["best_step"] == best.step and result.card["kept"] == "best"
     assert 0 < best.step < 16  # ni el recién nacido ni el último
     assert result.history[-1].val.loss > best.val.loss  # el último fue peor: sirve la prueba
     loaded = load_model(result.checkpoint)
     vocab = Vocab.from_text(text)
     again = evaluate(loaded.model, split_three(vocab.encode(text)).val, 4, 32, "cpu")
     assert again.loss == pytest.approx(best.val.loss, abs=1e-4)
+
+
+def test_keep_last_saves_the_last_one(books_dir, tmp_path):
+    """Con keep="last" se guarda el último aunque el mejor haya sido otro (el que recita)."""
+    source = BOOKS["quijote-es"]
+    text = load_book("quijote-es", books_dir)
+    gpt_cfg = GPTConfig(n_layer=1, n_head=2, n_embd=16, block_size=32, dropout=0.0)
+    train_cfg = TrainConfig(
+        steps=16, batch_size=4, eval_every=2, lr=1.0, warmup_steps=20, device="cpu"
+    )  # el mismo de arriba: el mejor es un paso del medio
+    result = train_gpt.run_book(
+        source,
+        text,
+        train_cfg,
+        gpt_cfg,
+        checkpoints=tmp_path / "g",
+        say=lambda *a: None,
+        keep="last",
+    )
+    last = result.history[-1]
+    assert result.best.step == last.step == 16
+    assert result.card["best_step"] == 16 and result.card["kept"] == "last"
+    loaded = load_model(result.checkpoint)
+    vocab = Vocab.from_text(text)
+    again = evaluate(loaded.model, split_three(vocab.encode(text)).val, 4, 32, "cpu")
+    assert again.loss == pytest.approx(last.val.loss, abs=1e-4)
+
+
+def test_keep_last_from_the_command_line(books_dir, tmp_path, capsys):
+    run(books_dir, "--book", "quixote-en", "--keep", "last")
+    assert "(el último de cada libro)" in capsys.readouterr().out
+    card = json.loads((tmp_path / "salida" / "quixote-en-ficha.json").read_text("utf-8"))
+    assert card["kept"] == "last" and card["best_step"] == 8
 
 
 def test_prints_progress_and_the_table(books_dir, capsys):
@@ -210,3 +243,25 @@ def test_seed_makes_it_repeatable(books_dir, tmp_path):
     first = json.loads((tmp_path / "a" / "quijote-es-muestras.json").read_text("utf-8"))
     again = json.loads((tmp_path / "b" / "quijote-es-muestras.json").read_text("utf-8"))
     assert [s["text"] for s in first["samples"]] == [s["text"] for s in again["samples"]]
+
+
+def test_keep_last_marks_the_in_between_saves_as_best(books_dir, tmp_path):
+    """Mientras entrena se guarda el mejor (por si se corta): su ficha dice "best", no "last"."""
+    source = BOOKS["quijote-es"]
+    text = load_book("quijote-es", books_dir)
+    gpt_cfg = GPTConfig(n_layer=1, n_head=2, n_embd=16, block_size=32, dropout=0.0)
+    train_cfg = TrainConfig(steps=4, batch_size=4, eval_every=2, device="cpu")
+    checkpoint = tmp_path / "g" / "quijote-es.pt"
+    kept_while_training = []
+
+    def say(*args):
+        if "guardado" in " ".join(map(str, args)):
+            kept_while_training.append(load_model(checkpoint).card["kept"])
+
+    result = train_gpt.run_book(
+        source, text, train_cfg, gpt_cfg, checkpoints=tmp_path / "g", say=say, keep="last"
+    )
+    assert kept_while_training and set(kept_while_training) == {"best"}
+    assert load_model(checkpoint).card["kept"] == "last"
+    # El reparto en tres pilas va en la ficha, para comprobarlo al cargar.
+    assert result.card["split"] == {"chunk": split_chunk(len(text)), "every": SPLIT_EVERY}

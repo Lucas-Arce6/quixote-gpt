@@ -120,6 +120,30 @@ class GPTConfig:
         return self.n_embd // self.n_head
 
 
+@dataclass(frozen=True)
+class WriteConfig:
+    """Cómo escribe un modelo ya entrenado (`write.py`) y cómo se controla lo que escribe."""
+
+    letters: int = 600  # cuántas letras escribe (unas 100 palabras)
+    # Cuán cargado está el dado: menos de 1, prudente (se repite); 1, tal cual apuesta el
+    # modelo; más de 1, alocado (inventa palabras). 0,8 se lee bien.
+    temperature: float = 0.8
+    top_k: int = 0  # sortear solo entre las k letras con más chance (0 = todas; 1 = la favorita)
+    seed: int = 0  # la semilla del sorteo: la misma semilla escribe el mismo texto
+    min_words: int = 4  # desde cuántas palabras seguidas un pedazo cuenta como copiado del libro
+    samples: int = 5  # en el barrido, cuántos textos por fila (semillas seed, seed+1...)
+    control: int = 20  # cuántos pasajes del libro de verdad forman la vara honesta
+    device: str = "auto"  # "auto" (la GPU si hay), "cpu" o "cuda"
+
+    def __post_init__(self) -> None:
+        for name in ("letters", "min_words", "samples", "control"):
+            _require(getattr(self, name) >= 1, name, "un entero de 1 para arriba", self)
+        _require(self.temperature > 0, "temperature", "mayor que 0", self)
+        _require(self.top_k >= 0, "top_k", "un entero de 0 (todas) para arriba", self)
+        _require(self.seed >= 0, "seed", "0 o más", self)
+        _require(self.device in DEVICES, "device", " o ".join(DEVICES), self)
+
+
 def _divisors_near(width: int, wanted: int) -> str:
     """Los divisores de `width` más cercanos a `wanted`, para sugerir un n_head que ande."""
     divisors = sorted(

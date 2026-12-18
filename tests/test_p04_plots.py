@@ -15,7 +15,9 @@ from minigpt.plots import (
     bigram_axis_letters,
     plot_attention_maps,
     plot_bigram_tables,
+    plot_temperature_bars,
     plot_training_curves,
+    temperature_rows,
 )
 from minigpt.text import Vocab
 from minigpt.training import EvalPoint
@@ -127,3 +129,34 @@ def test_the_step_axis_says_the_real_batch_size():
 def test_curves_plot_needs_measurements(tmp_path):
     with pytest.raises(ValueError, match="mediciones"):
         plot_training_curves([CurvePanel("x", [], 2.0, 0)], tmp_path / "x.png")
+
+
+def test_temperature_rows_keep_the_same_letters_in_every_panel():
+    vocab = Vocab(" abc")
+    cold = torch.tensor([0.0, 0.9, 0.1, 0.0])
+    warm = torch.tensor([0.1, 0.5, 0.3, 0.1])
+    rows = temperature_rows([cold, warm], vocab, letters=2)
+    # Las 2 letras con más chance en promedio, y una fila con todas las demás juntas.
+    assert [label for label, _ in rows] == ["a", "b", "otras 2"]
+    assert rows[0][1] == pytest.approx([0.9, 0.5])
+    assert rows[1][1] == pytest.approx([0.1, 0.3])
+    assert rows[2][1] == pytest.approx([0.0, 0.2])
+    assert temperature_rows([cold], vocab, letters=10)[-1][0] == "c"  # sin fila de "otras"
+
+
+def test_temperature_rows_name_the_invisible_letters():
+    vocab = Vocab("\n a")
+    rows = temperature_rows([torch.tensor([0.5, 0.3, 0.2])], vocab, letters=3)
+    assert [label for label, _ in rows] == ["⏎", "␣", "a"]
+
+
+def test_temperature_bars_plot_writes_png(tmp_path):
+    vocab = Vocab(" abc")
+    panels = [("0,5: prudente", torch.tensor([0.0, 0.9, 0.1, 0.0]))]
+    panels.append(("1,5: alocado", torch.tensor([0.1, 0.5, 0.3, 0.1])))
+    path = plot_temperature_bars("y dijo: —Señor, ", panels, vocab, tmp_path / "t.png")
+    assert path.exists() and path.stat().st_size > 10_000
+    with pytest.raises(ValueError, match="letras"):
+        plot_temperature_bars("x", [("1", torch.ones(3) / 3)], vocab, tmp_path / "u.png")
+    with pytest.raises(ValueError, match="al menos"):
+        plot_temperature_bars("x", [], vocab, tmp_path / "v.png")

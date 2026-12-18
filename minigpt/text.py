@@ -79,22 +79,44 @@ def split_chunk(letters: int, every: int = SPLIT_EVERY) -> int:
     return max(1, min(SPLIT_CHUNK, letters // (every * SPLIT_MIN_ROUNDS)))
 
 
-def split_three(ids: torch.Tensor, chunk: int | None = None, every: int = SPLIT_EVERY) -> Splits:
-    """Reparte el libro en estudio, simulacro y examen, por bloques (ver SPLIT_CHUNK).
+def split_stretches(
+    ids: torch.Tensor, chunk: int | None = None, every: int = SPLIT_EVERY
+) -> tuple[list[torch.Tensor], list[torch.Tensor], list[torch.Tensor]]:
+    """Las tres pilas (estudio, simulacro, examen) como tramos de texto seguido del libro.
 
-    Sin `chunk`, el largo del bloque sale del largo del libro (`split_chunk`).
+    Cada pila es una lista de tramos: 18 bloques seguidos de estudio, después uno de simulacro,
+    uno de examen y vuelta a empezar. Dentro de un tramo el texto es el del libro tal cual; entre
+    dos tramos de la misma pila hay texto de las otras pilas en el medio. Lo que busca frases
+    (el control de "¿copia el libro?") tiene que mirar tramo por tramo: pegados, la última
+    palabra de un tramo y la primera del siguiente formarían una frase que el libro no tiene.
     """
     if chunk is None:
         chunk = split_chunk(len(ids), every)
-    blocks = torch.split(ids, chunk)
-    train = [b for i, b in enumerate(blocks) if i % every < every - 2]
-    val = [b for i, b in enumerate(blocks) if i % every == every - 2]
-    test = [b for i, b in enumerate(blocks) if i % every == every - 1]
-    if not val or not test:
+    piles: tuple[list[list[torch.Tensor]], ...] = ([], [], [])
+    previous = None
+    for i, block in enumerate(torch.split(ids, chunk)):
+        place = i % every
+        pile = 0 if place < every - 2 else (1 if place == every - 2 else 2)
+        if pile != previous:
+            piles[pile].append([])  # un tramo nuevo
+        piles[pile][-1].append(block)
+        previous = pile
+    if not piles[1] or not piles[2]:
         raise ValueError(
             f"el texto es muy corto para tres pilas: con {len(ids)} letras no llega a "
             f"{every} bloques de {chunk} (hacen falta al menos {every * chunk - chunk + 1})"
         )
+    train, val, test = ([torch.cat(stretch) for stretch in pile] for pile in piles)
+    return train, val, test
+
+
+def split_three(ids: torch.Tensor, chunk: int | None = None, every: int = SPLIT_EVERY) -> Splits:
+    """Reparte el libro en estudio, simulacro y examen, por bloques (ver SPLIT_CHUNK).
+
+    Sin `chunk`, el largo del bloque sale del largo del libro (`split_chunk`). Cada pila son sus
+    tramos pegados (`split_stretches`).
+    """
+    train, val, test = split_stretches(ids, chunk, every)
     return Splits(train=torch.cat(train), val=torch.cat(val), test=torch.cat(test))
 
 

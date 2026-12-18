@@ -3,9 +3,16 @@
 import pytest
 import torch
 
+from minigpt.books import fingerprint
 from minigpt.config import GPTConfig
 from minigpt.model import GPT
-from minigpt.storage import ModelFileError, load_model, save_model
+from minigpt.storage import (
+    ModelFileError,
+    book_split,
+    load_model,
+    load_model_and_book,
+    save_model,
+)
 from minigpt.text import Vocab
 
 TOY = GPTConfig(n_layer=1, n_head=2, n_embd=16, block_size=16, dropout=0.1)
@@ -78,3 +85,33 @@ def test_saved_from_the_gpu_loads_on_the_cpu(tmp_path):
     loaded = load_model(path)
     assert next(loaded.model.parameters()).device == torch.device("cpu")
     assert next(model.parameters()).device.type == "cuda"  # el original sigue en la GPU
+
+
+def test_load_model_and_book_checks_the_fingerprint(tmp_path):
+    books = tmp_path / "books"
+    books.mkdir()
+    text = "abc de la Mancha, ¿qué? " * 10
+    (books / "quijote_es.txt").write_text(text, encoding="utf-8")
+    card = {**CARD, "fingerprint": fingerprint(text)}
+    path = save_model(tmp_path / "bien.pt", toy(), VOCAB, card)
+    loaded, book = load_model_and_book(path, books)
+    assert book == text and loaded.card["book"] == "quijote-es"
+
+    path = save_model(tmp_path / "otro.pt", toy(), VOCAB, {**CARD, "fingerprint": "otra"})
+    with pytest.raises(ModelFileError, match="huella"):
+        load_model_and_book(path, books)
+    path = save_model(tmp_path / "sin.pt", toy(), VOCAB, {"best_step": 1})
+    with pytest.raises(ModelFileError, match="de qué libro"):
+        load_model_and_book(path, books)
+
+
+def test_load_model_and_book_checks_the_split(tmp_path):
+    books = tmp_path / "books"
+    books.mkdir()
+    text = "abc de la Mancha, ¿qué? " * 10
+    (books / "quijote_es.txt").write_text(text, encoding="utf-8")
+    card = {**CARD, "fingerprint": fingerprint(text), "split": book_split(text)}
+    load_model_and_book(save_model(tmp_path / "bien.pt", toy(), VOCAB, card), books)
+    card["split"] = {**card["split"], "chunk": 7}
+    with pytest.raises(ModelFileError, match="reparto"):
+        load_model_and_book(save_model(tmp_path / "otro.pt", toy(), VOCAB, card), books)

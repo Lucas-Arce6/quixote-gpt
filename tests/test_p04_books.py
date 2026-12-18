@@ -8,6 +8,7 @@ from minigpt.books import (
     BOOKS,
     BOOKS_DIR,
     QUIXOTES,
+    WRITING_STARTS,
     BookFormatError,
     BookPart,
     BookSource,
@@ -15,6 +16,7 @@ from minigpt.books import (
     clean_parts,
     fingerprint,
     load_book,
+    writing_start,
 )
 
 # Un Gutenberg de mentira con todo lo que trae el de verdad: encabezado, marcas de inicio y fin,
@@ -273,3 +275,12 @@ def test_the_fierro():
         "https://www.gutenberg.org/ebooks/15066.txt.utf-8",
     ]
     assert not fierro.unwrap and fierro.language == "es"
+
+
+def test_writing_starts():
+    """La frase con la que escriben los modelos: la de "aprendiendo a escribir"."""
+    assert set(WRITING_STARTS) == set(BOOKS)
+    assert writing_start("quijote-es") == "El caballero se volvió a su escudero y dijo"
+    assert writing_start("quixote-en") == "The knight turned to his squire and said"
+    with pytest.raises(KeyError, match="no existe"):
+        writing_start("odisea")

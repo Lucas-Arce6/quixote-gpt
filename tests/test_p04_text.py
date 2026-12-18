@@ -9,6 +9,7 @@ from minigpt.text import (
     Vocab,
     get_batch,
     split_chunk,
+    split_stretches,
     split_three,
     study_sample,
 )
@@ -124,3 +125,15 @@ def test_batch_uses_the_whole_text():
 def test_batch_needs_enough_text():
     with pytest.raises(ValueError, match="block_size"):
         get_batch(torch.arange(16), 2, 16, torch.Generator())
+
+
+def test_stretches_never_glue_text_that_is_apart_in_the_book():
+    ids = torch.arange(1000)
+    train, val, test = split_stretches(ids, chunk=10, every=20)
+    # Cada tramo es texto seguido del libro: 18 bloques de estudio juntos, y los otros sueltos.
+    for stretch in [*train, *val, *test]:
+        assert torch.equal(stretch, torch.arange(int(stretch[0]), int(stretch[0]) + len(stretch)))
+    assert [len(s) for s in train] == [180] * 5 and [len(s) for s in test] == [10] * 5
+    splits = split_three(ids, chunk=10, every=20)
+    for stretches, pile in zip((train, val, test), (splits.train, splits.val, splits.test)):
+        assert torch.equal(torch.cat(stretches), pile)  # las pilas son los tramos pegados

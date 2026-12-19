@@ -7,6 +7,7 @@ import pytest
 from minigpt.books import (
     BOOKS,
     BOOKS_DIR,
+    LENS_STARTS,
     QUIXOTES,
     WRITING_STARTS,
     BookFormatError,
@@ -15,6 +16,7 @@ from minigpt.books import (
     clean,
     clean_parts,
     fingerprint,
+    lens_start,
     load_book,
     writing_start,
 )
@@ -284,3 +286,11 @@ def test_writing_starts():
     assert writing_start("quixote-en") == "The knight turned to his squire and said"
     with pytest.raises(KeyError, match="no existe"):
         writing_start("odisea")
+
+
+def test_lens_starts_are_not_in_the_books():
+    # Si estuvieran, la primera apuesta que ve quien abre la página podría ser de memoria.
+    assert set(LENS_STARTS) == set(QUIXOTES)
+    for key in QUIXOTES:
+        assert lens_start(key) not in load_book(key)
+    assert lens_start("fierro") == writing_start("fierro")

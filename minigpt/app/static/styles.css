@@ -1,0 +1,338 @@
+/* "El copista aprendiz": la página es una hoja de manuscrito rayada a mano.
+
+   - Un copista, antes de escribir, pinchaba los bordes de la hoja y tiraba líneas de pinchazo a
+     pinchazo: los renglones y dos columnas (el texto y el margen de las notas). Acá todo se apoya
+     en ese rayado: el texto, las candidatas en el margen (una por renglón) y las secciones.
+   - Azul de lapislázuli: lo que hace el modelo (dónde miró, sus apuestas, lo que escribe).
+   - Rojo de rúbrica: solo la letra que salió en el sorteo y las que el libro no conoce.
+   - Ocre: lo que está tal cual en el libro. */
+
+:root {
+  --paper: #f5efe3;
+  --ink: #2a1d13;
+  --ink-soft: #6b5a48;
+  --rule: #dccdb3;
+  --lapis: #1f6aa8;
+  --lapis-ink: #123a63;
+  --rubric: #a8322a;
+  --ochre: #a8742a;
+
+  --line: 42px; /* el renglón */
+  --text-size: 28px;
+  --serif: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", "TeX Gyre Pagella",
+    Georgia, serif;
+}
+
+* { box-sizing: border-box; }
+/* Sin esto, el `display` de una clase le gana al atributo `hidden`. */
+[hidden] { display: none !important; }
+
+html { color-scheme: light; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.5;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* --- El rayado --------------------------------------------------------------------------- */
+.leaf {
+  position: relative;
+  display: grid;
+  grid-template-columns:
+    [full-start] minmax(40px, 1fr)
+    [text-start] minmax(0, 730px) [text-end]
+    64px
+    [margin-start] 310px [margin-end]
+    minmax(40px, 1fr) [full-end];
+  min-height: 100vh;
+  align-content: start;
+  overflow: clip;
+}
+
+.band {
+  grid-column: full;
+  display: grid;
+  grid-template-columns: subgrid;
+}
+
+.ruled-column {
+  position: absolute;
+  inset-block: 0;
+  inset-inline: -16px;
+  border-inline: 1px solid var(--rule);
+  pointer-events: none;
+}
+.ruled-text { grid-column: text; }
+.ruled-margin { grid-column: margin; }
+
+/* --- Encabezado -------------------------------------------------------------------------- */
+header { padding-block: 18px 22px; row-gap: 14px; }
+.wordmark { grid-column: text; margin: 0; align-self: center; }
+.lang { grid-column: margin; justify-self: end; display: flex; gap: 14px; }
+.lang button {
+  border: 0;
+  padding: 4px 0;
+  background: none;
+  color: var(--ink-soft);
+}
+.lang button[aria-pressed="true"] { color: var(--ink); box-shadow: inset 0 -2px var(--ink); }
+
+.intro { grid-column: text; }
+h1 {
+  margin: 0 0 6px;
+  font-size: 46px;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+h2 { margin: 0 0 8px; font-size: 24px; font-weight: 400; line-height: 1.25; }
+p { margin: 0 0 12px; }
+.lead { margin: 0; max-width: 62ch; text-wrap: pretty; }
+
+fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+legend { padding: 0; }
+.books { grid-column: margin; align-self: end; }
+.books legend { margin-bottom: 4px; color: var(--ink-soft); }
+.books label { display: flex; align-items: baseline; gap: 10px; padding-block: 3px; cursor: pointer; }
+.books input { accent-color: var(--ink); margin: 0; }
+
+/* --- La hoja y las apuestas ---------------------------------------------------------------- */
+.sheet {
+  min-height: calc(var(--line) * 10);
+  /* Los pinchazos del borde y los renglones que salen de ellos, de lado a lado. */
+  background-image:
+    radial-gradient(circle at 12px calc(var(--line) - 8px), var(--ink-soft) 1.4px, transparent 2px),
+    linear-gradient(to bottom, transparent calc(var(--line) - 9px), var(--rule) calc(var(--line) - 9px), var(--rule) calc(var(--line) - 8px), transparent calc(var(--line) - 8px));
+  background-size: 100% var(--line);
+  border-block: 1px solid var(--rule);
+}
+
+.writing { grid-column: text; display: grid; position: relative; }
+.mirror,
+.writing textarea {
+  grid-area: 1 / 1;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  border: 0;
+  font: 400 var(--text-size) / var(--line) var(--serif);
+  /* Cada letra del espejo va en su propia etiqueta: sin esto, el campo de texto juntaría pares
+     de letras (como "fi") y las dos capas se correrían. */
+  font-kerning: none;
+  font-variant-ligatures: none;
+  letter-spacing: 0;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  tab-size: 4;
+}
+.writing textarea {
+  height: 100%;
+  min-height: calc(var(--line) * 10);
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--rubric);
+}
+/* Con el foco en la hoja, la línea del margen izquierdo se pinta (y el cursor es rojo): un
+   recuadro entero taparía el rayado. */
+.writing textarea:focus-visible { outline: none; }
+.writing::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: -17px;
+  width: 3px;
+}
+.writing:has(textarea:focus-visible)::before { background: var(--lapis); }
+.writing textarea::selection { background: rgb(31 106 168 / 0.28); }
+
+.mirror .by-model { color: var(--lapis-ink); }
+.mirror .forgotten { opacity: 0.6; }
+.mirror .copied {
+  text-decoration: underline 2px var(--ochre);
+  text-underline-offset: 7px;
+  text-decoration-skip-ink: none;
+}
+.mirror .unknown { color: #fff; background: var(--rubric); }
+.mirror .drawn { color: var(--rubric); }
+
+.bets { grid-column: margin; position: relative; }
+.bets h2 { margin: 0; font-size: 20px; line-height: var(--line); }
+.bets ol { list-style: none; margin: 0; padding: 0; }
+.bets li { position: relative; height: var(--line); }
+.bet {
+  display: grid;
+  grid-template-columns: 58px 1fr 54px;
+  align-items: center;
+  width: 100%;
+  height: var(--line);
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+button.bet { cursor: pointer; }
+button.bet:disabled { cursor: default; color: inherit; }
+button.bet:enabled:hover :is(.bet-letter, .bet-chance) { color: var(--lapis); }
+.bet-letter { font-size: var(--text-size); line-height: var(--line); white-space: nowrap; }
+.bet-letter.word { font-size: 18px; font-style: italic; }
+.bet-others { grid-template-columns: 1fr 54px; }
+.bet-others .bet-letter { font-size: 18px; color: var(--ink-soft); }
+.bet-bar { display: block; height: 14px; }
+.bet-bar i {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+  background: var(--lapis);
+}
+.bet-chance { text-align: right; }
+/* La manito de los márgenes medievales: señala la letra que salió en el sorteo. */
+.drawn-row::before {
+  content: "\261E";
+  position: absolute;
+  left: -46px;
+  line-height: var(--line);
+  font-size: 30px;
+  color: var(--rubric);
+}
+.drawn-row .bet-letter { color: var(--rubric); }
+.drawn-row .bet-bar i { background: var(--rubric); }
+.bets-message { margin: 0; line-height: var(--line); }
+.bets-message:empty { display: none; }
+
+/* --- Botones y perilla --------------------------------------------------------------------- */
+button { font: inherit; color: inherit; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px 12px; margin-bottom: 14px; }
+.actions button, #play {
+  padding: 8px 18px 9px;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  background: var(--paper);
+  cursor: pointer;
+}
+.actions button:hover:not(:disabled), #play:hover { background: #ebe1cd; }
+.actions button.ink { background: var(--ink); color: var(--paper); min-width: 9.5em; }
+.actions button.ink:hover:not(:disabled) { background: #453325; }
+.actions button.plain { border-color: transparent; text-decoration: underline 1px; text-underline-offset: 4px; }
+.actions button:disabled { opacity: 0.45; cursor: default; }
+:focus-visible { outline: 2px solid var(--lapis); outline-offset: 3px; }
+
+.desk { padding-block: 20px 34px; }
+.desk-text { grid-column: text; }
+.desk-margin { grid-column: margin; }
+.note { margin: 0 0 8px; color: var(--ink-soft); font-size: 17px; max-width: 66ch; }
+.note:empty { display: none; }
+.note .key-copied { text-decoration: underline 2px var(--ochre); text-underline-offset: 4px; color: var(--ink); }
+.draw-note { min-height: 1.5em; margin-bottom: 10px; }
+.knob label { display: flex; justify-content: space-between; }
+.knob-ends { display: flex; justify-content: space-between; margin: 0; color: var(--ink-soft); font-size: 16px; }
+
+input[type="range"] {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  background: linear-gradient(var(--ink), var(--ink)) center / 100% 1px no-repeat;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 26px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--ink);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 12px;
+  height: 26px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+/* --- A dónde miró -------------------------------------------------------------------------- */
+.looked { padding-block: 0 48px; }
+.looked-text { grid-column: text; max-width: 64ch; }
+.most-label { margin-bottom: 4px; }
+.most { list-style: none; margin: 0; padding: 0; }
+.most li { display: grid; grid-template-columns: 13ch 1fr; align-items: baseline; padding-block: 2px; }
+.most .around { white-space: pre; font-size: 20px; text-align: left; color: var(--ink-soft); }
+.most .around b { font-weight: 400; color: var(--ink); background: rgb(31 106 168 / 0.5); }
+
+.heads { grid-column: margin; }
+.heads legend { margin-bottom: 8px; font-size: 24px; line-height: 1.25; }
+.all-heads { display: inline-block; margin-bottom: 10px; cursor: pointer; }
+.head-grid { display: grid; grid-template-columns: auto repeat(var(--heads, 6), 30px); gap: 4px; align-items: center; justify-content: start; }
+.head-grid .row-name, .head-grid .column-name { color: var(--ink-soft); font-size: 16px; }
+.head-grid .row-name { padding-right: 10px; }
+.head-grid .column-name { text-align: center; }
+.heads input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.heads label { position: relative; }
+.head-grid label span, .all-heads span { display: block; border: 1px solid var(--ink-soft); border-radius: 2px; }
+.head-grid label span { width: 30px; height: 26px; cursor: pointer; }
+.all-heads span { padding: 3px 12px 4px; }
+.heads label:hover span { background: #ebe1cd; }
+.heads input:checked + span { background: var(--lapis); border-color: var(--lapis); color: #fff; }
+.heads input:focus-visible + span { outline: 2px solid var(--lapis); outline-offset: 2px; }
+.heads .note { margin-top: 10px; }
+
+/* --- Aprendiendo a escribir ------------------------------------------------------------------ */
+.learning, .about { padding-block: 34px 44px; border-top: 1px solid var(--rule); }
+.learning-text, .about-text { grid-column: text; }
+.learning-text > p:not(.draft), .about-text p { max-width: 64ch; text-wrap: pretty; }
+.draft {
+  min-height: calc(36px * 7);
+  margin: 18px 0 0;
+  font-size: 24px;
+  line-height: 36px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.draft .by-model { color: var(--lapis-ink); }
+.learning-margin { grid-column: margin; align-self: center; }
+.draft-count { margin-bottom: 6px; min-height: 3em; }
+#play { margin: 10px 0 14px; }
+
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* --- Pantallas angostas: una sola columna, el margen pasa abajo del texto --------------------- */
+@media (max-width: 1080px) {
+  .leaf {
+    grid-template-columns:
+      [full-start] minmax(28px, 1fr)
+      [text-start margin-start] minmax(0, 680px) [text-end margin-end]
+      minmax(20px, 1fr) [full-end];
+  }
+  .ruled-margin { display: none; }
+  .ruled-column { inset-inline: -10px; }
+  .writing::before { left: -11px; }
+  .wordmark, .lang { grid-row: 1; }
+  .lang { justify-self: end; }
+  .sheet, .writing textarea { min-height: calc(var(--line) * 4); }
+  .bets { padding-top: var(--line); }
+  .drawn-row::before { left: auto; right: 58px; transform: scaleX(-1); }
+  .desk-margin, .heads, .learning-margin { margin-top: 24px; }
+}
+
+@media (max-width: 560px) {
+  :root { --line: 38px; --text-size: 24px; }
+  body { font-size: 17px; }
+  h1 { font-size: 36px; }
+  .actions button { flex: 1 1 auto; }
+  .actions button.plain { flex: 0 1 auto; }
+  .draft { font-size: 20px; line-height: 31px; min-height: calc(31px * 9); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bet-bar i { transition: width 90ms linear; }
+}

@@ -6,6 +6,11 @@ torch==2.15.0
 numpy==2.5.5
 matplotlib==3.11.2
 
+# La lupa (lens.py): la API y el servidor.
+fastapi==0.166.0
+uvicorn==0.56.0
+
 # Para desarrollar: tests y formato.
 pytest==9.2.0
 ruff==0.17.6
+httpx==0.29.0  # el cliente con que los tests le hablan a la API

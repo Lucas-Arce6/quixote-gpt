@@ -112,12 +112,24 @@ WRITING_STARTS = {
     "fierro": "Aquí me pongo a cantar",
 }
 
+# Lo que trae escrito la lupa al abrir: la misma frase en los dos idiomas, cortada en una letra
+# donde el modelo duda de verdad (¿"ground", "gate", "giant"?). Tampoco está en el libro.
+LENS_STARTS = {
+    "quixote-en": "The knight raised his lance against the g",
+    "quijote-es": "El caballero levantó la lanza contra el g",
+}
+
 
 def writing_start(key: str) -> str:
     """La frase con la que empieza a escribir el modelo de un libro."""
     if key not in BOOKS:
         raise KeyError(f'el libro "{key}" no existe. Los que hay: {", ".join(BOOKS)}')
     return WRITING_STARTS.get(key, BOOKS[key].sample_start)
+
+
+def lens_start(key: str) -> str:
+    """Lo que trae escrito la lupa al abrir un libro."""
+    return LENS_STARTS.get(key) or writing_start(key)
 
 
 class BookFormatError(ValueError):

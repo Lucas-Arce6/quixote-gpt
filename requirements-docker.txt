@@ -1,0 +1,8 @@
+# La imagen de Docker: solo lo que usa la lupa, con las mismas versiones que requirements.txt
+# (un test lo vigila). Sin matplotlib (es para entrenar y medir) ni lo de los tests.
+# PyTorch solo CPU: adentro de la caja no hay GPU, y así baja unos 200 MB en vez de 3 GB.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0+cpu
+numpy==2.5.5
+fastapi==0.166.0
+uvicorn==0.56.0

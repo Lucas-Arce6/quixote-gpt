@@ -18,7 +18,6 @@ tabla y el gráfico de las barras en `runs/p04/escribir/`.
 """
 
 import argparse
-import re
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -27,28 +26,14 @@ from typing import Any
 
 import torch
 
-from minigpt.books import (
-    BOOKS,
-    BOOKS_DIR,
-    QUIXOTES,
-    BookSource,
-    writing_start,
-)
+from minigpt.books import BOOKS, BOOKS_DIR, QUIXOTES, writing_start
 from minigpt.config import WriteConfig, with_overrides
-from minigpt.copycheck import (
-    BookIndex,
-    CopyReport,
-    CopySummary,
-    check,
-    mark,
-    passages,
-    summarize,
-)
+from minigpt.copycheck import CopyReport, CopySummary, mark, summarize
 from minigpt.device import pick_device
 from minigpt.plots import plot_temperature_bars
 from minigpt.sampling import generate, letter_chances
-from minigpt.storage import Loaded, ModelFileError, load_model_and_book
-from minigpt.text import split_stretches
+from minigpt.storage import ModelFileError
+from minigpt.writer import Writer, control, judge, prepare
 
 MODELS_DIR = Path(__file__).resolve().parent / "models"
 # El barrido: (temperatura, top_k, cómo se lee). Las seis primeras filas solo cambian la
@@ -70,21 +55,6 @@ BARS_TEMPERATURES = ((0.5, "prudente"), (1.0, "tal cual"), (1.5, "alocado"))
 # Recita si su pedazo copiado más largo es más del doble que el del libro de verdad (en promedio).
 RECITES = 2.0
 EXAMPLE_LETTERS = 110  # cuánto se muestra de cada texto en la tabla del barrido
-
-
-@dataclass
-class Writer:
-    """Un modelo listo para escribir, con su libro preparado para el control."""
-
-    loaded: Loaded
-    source: BookSource
-    index: BookIndex  # lo que estudió (la pila de estudio): lo único que pudo memorizar
-    exam: list[str]  # los tramos del examen: texto de verdad que el modelo nunca vio (la vara)
-    device: torch.device
-
-    @property
-    def context(self) -> int:
-        return self.loaded.model.block_size
 
 
 @dataclass(frozen=True)
@@ -117,34 +87,6 @@ def say_now(*args: object) -> None:
     print(*args, flush=True)
 
 
-def prepare(model_path: Path, books_dir: Path, device: torch.device) -> Writer:
-    """Carga el modelo y prepara su libro: el índice de lo que estudió y la pila de examen.
-
-    El libro sale de la ficha del modelo, y su huella tiene que coincidir (si no, el control
-    compararía contra otro texto).
-    """
-    loaded, text = load_model_and_book(model_path, books_dir)
-    train, _, test = split_stretches(loaded.vocab.encode(text))
-    loaded.model.to(device)
-    return Writer(
-        loaded=loaded,
-        source=BOOKS[loaded.card["book"]],
-        index=BookIndex.from_texts(loaded.vocab.decode(stretch) for stretch in train),
-        exam=[loaded.vocab.decode(stretch) for stretch in test],
-        device=device,
-    )
-
-
-def judge(start: str, text: str, index: BookIndex, min_words: int) -> CopyReport:
-    """El control de lo que escribió el modelo: sin la frase de arranque ni la palabra cortada.
-
-    Si la frase termina en la mitad de una palabra ("Sanch") y el modelo la completa ("o dijo"),
-    ese pedazo de palabra no se juzga. La última palabra tampoco: la letra 600 cae donde cae.
-    """
-    glued = bool(start) and bool(re.match(r"\w", start[-1]))
-    return check(text, index, min_words=min_words, partial_head=glued, partial_tail=True)
-
-
 def write_one(writer: Writer, start: str, cfg: WriteConfig, seed: int, **knobs: Any) -> Written:
     """Escribe `cfg.letters` letras después de `start` y las pasa por el control.
 
@@ -164,19 +106,6 @@ def write_one(writer: Writer, start: str, cfg: WriteConfig, seed: int, **knobs: 
     )
     text = vocab.decode(ids)
     return Written(start=start, text=text, report=judge(start, text, writer.index, cfg.min_words))
-
-
-def control(writer: Writer, cfg: WriteConfig) -> CopySummary:
-    """La vara honesta: el control en pasajes de verdad del libro, que el modelo nunca vio.
-
-    Del mismo largo que lo que escribe el modelo, comparados con el mismo estudio. Están
-    cortados en cualquier letra: las palabras a medias de los bordes no se juzgan.
-    """
-    reports = [
-        check(p, writer.index, min_words=cfg.min_words, partial_head=True, partial_tail=True)
-        for p in passages(writer.exam, cfg.control, cfg.letters)
-    ]
-    return summarize(reports)
 
 
 def reading(written: CopyReport | CopySummary, honest: CopySummary) -> str:

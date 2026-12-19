@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>quixote-gpt</title>
+  <meta name="description" content="Write the start of a sentence and see which letter a small GPT trained on Don Quixote expects next, and where it looked.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%231f6aa8'/%3E%3Crect x='7' y='3' width='2' height='10' fill='%23f5efe3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <!-- La página entera es una hoja de manuscrito: los renglones y las dos columnas (el texto y el
+       margen de las notas) están rayados como los rayaba un copista. Los textos con data-i18n los
+       pone app.js en el idioma elegido. -->
+  <div class="leaf">
+    <div class="ruled-column ruled-text" aria-hidden="true"></div>
+    <div class="ruled-column ruled-margin" aria-hidden="true"></div>
+
+    <header class="band">
+      <p class="wordmark">quixote-gpt</p>
+      <div class="lang" role="group" data-i18n-aria="langGroup" aria-label="Page language">
+        <button type="button" data-lang="en" aria-pressed="true">English</button>
+        <button type="button" data-lang="es" aria-pressed="false">Español</button>
+      </div>
+      <div class="intro">
+        <h1 data-i18n="title">Which letter comes next?</h1>
+        <p class="lead" data-i18n="lead"></p>
+      </div>
+      <fieldset class="books" id="books">
+        <legend data-i18n="bookLegend">The novel it learned from</legend>
+      </fieldset>
+    </header>
+
+    <main class="band">
+      <section class="band sheet" aria-labelledby="sheet-label">
+        <div class="writing">
+          <h2 class="hidden" id="sheet-label" data-i18n="sheetLabel">Your sentence</h2>
+          <!-- Dos capas con las mismas letras en el mismo lugar: abajo el espejo (las letras, el
+               resaltado y los subrayados) y arriba el campo de texto, transparente. -->
+          <div class="mirror" id="mirror" aria-hidden="true"></div>
+          <textarea id="text" spellcheck="false" autocomplete="off" autocapitalize="off"
+            autocorrect="off" aria-labelledby="sheet-label" aria-describedby="sheet-note"></textarea>
+        </div>
+        <div class="bets">
+          <h2 data-i18n="betsTitle">Its bets for the next letter</h2>
+          <ol id="bets"></ol>
+          <p class="bets-message" id="bets-message" role="status"></p>
+        </div>
+      </section>
+
+      <section class="band desk">
+        <div class="desk-text">
+          <div class="actions">
+            <button type="button" class="ink" id="keep-going"></button>
+            <button type="button" id="one-more" data-i18n="oneMore">Draw one letter</button>
+            <button type="button" class="plain" id="reset" data-i18n="reset">Start over</button>
+          </div>
+          <p class="note" id="sheet-note"></p>
+          <p class="note" id="copy-note" role="status"></p>
+        </div>
+        <div class="desk-margin">
+          <p class="draw-note" id="draw-note"></p>
+          <div class="knob">
+            <label for="temperature"><span data-i18n="temperature">Temperature</span>
+              <output id="temperature-value" for="temperature"></output></label>
+            <input type="range" id="temperature" step="0.1">
+            <p class="knob-ends"><span data-i18n="cold">cold: plays it safe</span><span data-i18n="hot">hot: takes risks</span></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="band looked" aria-labelledby="looked-title">
+        <div class="looked-text">
+          <h2 id="looked-title" data-i18n="lookedTitle">Where it looked</h2>
+          <p data-i18n="lookedText"></p>
+          <p class="most-label" id="most-label" data-i18n="lookedMost">The letters it looked at most, in their place:</p>
+          <ol class="most" id="most" aria-labelledby="most-label"></ol>
+        </div>
+        <fieldset class="heads" id="heads">
+          <legend id="heads-legend"></legend>
+          <label class="all-heads"><input type="radio" name="view" value="" checked><span data-i18n="allHeads">All together</span></label>
+          <div class="head-grid" id="head-grid"></div>
+          <p class="note" id="heads-note"></p>
+        </fieldset>
+      </section>
+
+      <section class="band learning" id="learning" aria-labelledby="learning-title" hidden>
+        <div class="learning-text">
+          <h2 id="learning-title" data-i18n="learningTitle">How it learned to write</h2>
+          <p data-i18n="learningText"></p>
+          <p class="draft" id="draft"></p>
+        </div>
+        <div class="learning-margin">
+          <p class="draft-count" id="draft-count"></p>
+          <input type="range" id="moment" min="0" step="1" value="0" data-i18n-aria="momentAria" aria-label="Moment of its training">
+          <button type="button" id="play"></button>
+          <p class="note" id="draft-note"></p>
+        </div>
+      </section>
+
+      <section class="band about" aria-labelledby="about-title">
+        <div class="about-text">
+          <h2 id="about-title" data-i18n="aboutTitle">What it is, and what it is not</h2>
+          <p data-i18n="aboutAttention"></p>
+          <p id="about-scale"></p>
+          <p data-i18n="aboutSource"></p>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

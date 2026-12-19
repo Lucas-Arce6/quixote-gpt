@@ -7,6 +7,7 @@ como en los otros proyectos:
 
 Hay una caja de perillas por tema: `TrainConfig` (cómo se entrena: pasos, tanda, velocidad de
 aprendizaje), `BigramConfig` (lo propio del bigrama) y `GPTConfig` (la forma del mini-GPT).
+`WriteConfig` y `LensConfig` son las de escribir (`write.py`) y las de la lupa (`lens.py`).
 `split_overrides` reparte cada `campo=valor` a la caja que lo tiene.
 
 `block_size` (cuántas letras tiene cada pedazo) vive en la caja del modelo y no en la del
@@ -19,6 +20,7 @@ from dataclasses import dataclass, fields, replace
 DEVICES = ("auto", "cpu", "cuda")
 SCHEDULES = ("constant", "cosine")
 PRECISIONS = ("fp32", "fp16")
+LENS_TEMPERATURES = (0.1, 2.0)  # los topes de la perilla de temperatura en la lupa
 
 
 @dataclass(frozen=True)
@@ -141,6 +143,25 @@ class WriteConfig:
         _require(self.temperature > 0, "temperature", "mayor que 0", self)
         _require(self.top_k >= 0, "top_k", "un entero de 0 (todas) para arriba", self)
         _require(self.seed >= 0, "seed", "0 o más", self)
+        _require(self.device in DEVICES, "device", " o ".join(DEVICES), self)
+
+
+@dataclass(frozen=True)
+class LensConfig:
+    """Las perillas de la lupa (`lens.py`, la app de la etapa 5)."""
+
+    temperature: float = 0.8  # con cuál arranca la perilla de la página
+    shown: int = 8  # cuántas candidatas se ven con su barra (las demás van juntas en una fila)
+    letters: int = 240  # cuántas letras escribe cada "que siga"
+    max_text: int = 4000  # el largo máximo de la hoja, en letras
+    min_words: int = 4  # desde cuántas palabras seguidas un pedazo se subraya como copiado
+    device: str = "auto"  # "auto" (la GPU si hay), "cpu" o "cuda"
+
+    def __post_init__(self) -> None:
+        for name in ("shown", "letters", "max_text", "min_words"):
+            _require(getattr(self, name) >= 1, name, "un entero de 1 para arriba", self)
+        low, high = LENS_TEMPERATURES
+        _require(low <= self.temperature <= high, "temperature", f"de {low} a {high}", self)
         _require(self.device in DEVICES, "device", " o ".join(DEVICES), self)
 
 

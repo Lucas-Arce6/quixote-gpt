@@ -9,3 +9,6 @@ line-length = 100
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Starlette pide cambiar httpx (el cliente de los tests de la API) por httpx2, una dependencia
+# nueva: hasta entonces httpx anda igual y el aviso se calla.
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient` is deprecated"]

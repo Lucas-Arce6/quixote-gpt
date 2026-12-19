@@ -1,0 +1,11 @@
+# Lo que no viaja a Docker al armar la imagen (el Dockerfile copia carpeta por carpeta, pero
+# así el "contexto" que se manda es chico y no se cuela nada personal).
+.venv/
+**/__pycache__/
+.pytest_cache/
+.ruff_cache/
+runs/
+checkpoints/
+tests/
+docs/
+.git/

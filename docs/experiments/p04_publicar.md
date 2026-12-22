@@ -2,7 +2,7 @@
 
 Fecha: 2026-12-19 y 2026-12-22. La imagen de Docker del proyecto con los límites del plan gratis de
 Render: `docker run --cpus=0.1 --memory=512m -e OMP_NUM_THREADS=1` (una décima de procesador, 512 MB,
-un hilo). Es una imitación en la compu (i7-8700): el servidor de verdad puede ser más lento.
+un hilo). Es una imitación en la compu (i7-8700). Lo medido en el servidor de verdad está al final.
 
 ## De la etapa 5 a la demo
 
@@ -64,3 +64,15 @@ tiene su cuaderno en la mano, no en el estante; los guardados sirven para volver
 **El portero (`--allow-origin`).** Sin esa opción, la página de otro sitio no puede usar la API: el
 navegador frena la respuesta. La página no se entera del motivo, así que muestra lo mismo que con el
 servidor dormido ("se está despertando"); la pista está en F12 → Console: "blocked by CORS policy".
+
+## En el servidor de verdad (22/12/2026, Render, plan gratis, región virginia)
+
+| | Imitación en la compu | Render |
+|---|---:|---:|
+| Despertar, desde el pedido hasta la respuesta | 26 a 34 s (solo arrancar) | 42 s (una vez, tras 19 minutos sin visitas) |
+| "Que siga", 200 letras desde 40 | 18,6 por segundo | 21,8 (inglés) y 22,8 (castellano) |
+| Las apuestas de un texto de 40 letras | 0,09 s | 0,3 a 0,5 s, con el viaje por internet |
+| Memoria después de escribir en los dos idiomas | | 338 MB de los 512 |
+
+La imitación acertó: el servidor escribe un poco más rápido y tarda más en despertar, porque Render
+además tiene que traer la caja y prenderla. No se midió con varias visitas a la vez en Render.

@@ -16,8 +16,8 @@ REAL_PORT_CHECK = program.check_port_is_free
 def started(monkeypatch):
     """Reemplaza uvicorn.run: guarda la app y la dirección en vez de levantar el servidor.
 
-    También saltea el chequeo del puerto: si Lucas tiene una app abierta en el 8000, los tests
-    tienen que andar igual.
+    También saltea el chequeo del puerto: si la lupa está abierta en el 8000, los tests tienen que
+    andar igual.
     """
     calls = {}
 

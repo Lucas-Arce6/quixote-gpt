@@ -3,6 +3,7 @@
 import json
 import threading
 import time
+from dataclasses import replace
 
 import httpx
 import pytest
@@ -124,6 +125,61 @@ def test_copy_check_marks_the_copied_pieces(client):
     assert body["copied"] == pytest.approx(1)
 
 
+def test_a_huge_request_is_refused_without_reading_it(client):
+    # Sin tope, un solo pedido de 400 MB le llena la memoria al servidor gratis (512) y lo tira.
+    huge = b'{"book": "quijote-es", "text": "' + b"a" * 200_000 + b'"}'
+    assert client.post("/api/look", content=huge).status_code == 413
+    # Aunque no avise cuánto pesa (lo manda de a pedazos).
+    pieces = (huge[i : i + 10_000] for i in range(0, len(huge), 10_000))
+    assert client.post("/api/look", content=pieces).status_code == 413
+
+
+def test_the_longest_sheet_always_fits(client):
+    # 200 emojis como los escribe `json.dumps`: 12 bytes cada uno. Lo rechaza el libro, no el tope.
+    text = "\U0001f600" * 200
+    assert ask(client, text=text).json()["detail"]["code"] == "unknown_letters"
+    body = {"book": "quijote-es", "start": text, "text": text}
+    assert client.post("/api/copycheck", json=body).status_code == 200
+
+
+def test_only_a_few_write_at_once(lens):
+    app = create_app([Shelf(lens=lens, samples=None)], replace(lens.cfg, writers=2))
+    client = TestClient(app)
+    waiting = threading.Barrier(3)
+    go = threading.Event()
+
+    def slow_write(*args, **kwargs):
+        def steps():
+            waiting.wait(timeout=10)  # ya está escribiendo
+            go.wait(timeout=10)
+            yield from ()
+
+        return steps()
+
+    answers = []
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(lens, "write", slow_write)
+        busy = [
+            threading.Thread(target=lambda: answers.append(ask(client, "/api/write").status_code))
+            for _ in range(2)
+        ]
+        for thread in busy:
+            thread.start()
+        waiting.wait(timeout=10)
+        refused = ask(client, "/api/write")
+        assert refused.status_code == 429 and refused.json()["detail"] == "busy"
+        assert ask(client).status_code == 200  # mirar se puede siempre
+        go.set()
+        for thread in busy:
+            thread.join(timeout=10)
+    assert answers == [200, 200]
+    # Cuando terminan, hay lugar de nuevo, también después de un pedido mal hecho.
+    for _ in range(3):
+        assert ask(client, "/api/write", text="un kilo").status_code == 422
+    for _ in range(3):
+        assert ask(client, "/api/write", letters=2, seed=1).status_code == 200
+
+
 def test_samples_tell_how_it_learned(client):
     body = client.get("/api/samples/quijote-es").json()
     assert body["start"] == "de la"
@@ -146,7 +202,7 @@ def test_the_model_stops_when_the_page_hangs_up():
         time.sleep(0.01)
 
     writer.loaded.model.register_forward_hook(slow)
-    cfg = LensConfig(letters=2000, max_text=4000)
+    cfg = LensConfig(letters=2000, max_text=4000, writers=1)
     app = create_app([Shelf(lens=Lens(writer, cfg), samples=None)], cfg)
     server = uvicorn.Server(uvicorn.Config(app, port=0, log_level="error"))
     thread = threading.Thread(target=server.run, daemon=True)
@@ -163,6 +219,9 @@ def test_the_model_stops_when_the_page_hangs_up():
         seen = len(thoughts)
         time.sleep(0.3)
         assert len(thoughts) == seen < 200
+        # Y deja su lugar a otro.
+        again = httpx.post(f"http://127.0.0.1:{port}/api/write", json={**body, "letters": 1})
+        assert again.status_code == 200
     finally:
         server.should_exit = True
         thread.join(timeout=5)

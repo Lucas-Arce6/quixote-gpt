@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>quixote-gpt</title>
   <meta name="description" content="Write the start of a sentence and see which letter a small GPT trained on Don Quixote expects next, and where it looked.">
+  <!-- Dónde está la API. Vacío: en el mismo lugar que la página (lens.py). build_page.py la
+       completa para la demo online, donde la página y la API viven en sitios distintos. -->
+  <meta name="quixote-gpt-api" content="">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%231f6aa8'/%3E%3Crect x='7' y='3' width='2' height='10' fill='%23f5efe3'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
   <script src="app.js" defer></script>
@@ -39,7 +42,8 @@
           <!-- Dos capas con las mismas letras en el mismo lugar: abajo el espejo (las letras, el
                resaltado y los subrayados) y arriba el campo de texto, transparente. -->
           <div class="mirror" id="mirror" aria-hidden="true"></div>
-          <textarea id="text" spellcheck="false" autocomplete="off" autocapitalize="off"
+          <!-- readonly hasta que app.js pone la frase inicial: si no, pisaría lo que se escriba antes. -->
+          <textarea id="text" readonly spellcheck="false" autocomplete="off" autocapitalize="off"
             autocorrect="off" aria-labelledby="sheet-label" aria-describedby="sheet-note"></textarea>
         </div>
         <div class="bets">
@@ -56,6 +60,7 @@
             <button type="button" id="one-more" data-i18n="oneMore">Draw one letter</button>
             <button type="button" class="plain" id="reset" data-i18n="reset">Start over</button>
           </div>
+          <p class="note" id="wake-note" role="status"></p>
           <p class="note" id="sheet-note"></p>
           <p class="note" id="copy-note" role="status"></p>
         </div>
@@ -105,6 +110,7 @@
           <p data-i18n="aboutAttention"></p>
           <p id="about-scale"></p>
           <p data-i18n="aboutSource"></p>
+          <p><a href="https://github.com/Lucas-Arce6/quixote-gpt" data-i18n="aboutCode">The code and the measurements, on GitHub</a></p>
         </div>
       </section>
     </main>

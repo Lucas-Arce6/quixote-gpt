@@ -29,7 +29,7 @@ modelo que recita y ver que el control lo detecta.
   del libro; a 0,8, 27 % (como el libro), el más largo 6 palabras, 1,7 % de palabras inventadas;
   a 1,5, 2 % copiado y 19 % de palabras que no existen ("hóec", "cefbel").
 
-## Decisiones de Claude (Lucas delega lo técnico; revisalas)
+## Decisiones técnicas
 - **"¿Copia el libro?" se mide por palabras**, sin mayúsculas ni signos ("Señor, dijo" es igual a
   "señor dijo"): así no se escapa una copia por una coma. Un pedazo copiado es una tira de 4
   palabras o más seguidas que está tal cual en el libro (la perilla `min_words`).

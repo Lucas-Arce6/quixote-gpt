@@ -10,10 +10,13 @@ la etapa 4, pero acá se ve cómo se prepara. Para un texto, muestra:
 
 Ojo: la atención dice a dónde miró cada cabeza, no por qué decidió lo que decidió.
 
+Para contestar rápido no relee lo que ya leyó: toma apuntes (`minigpt/notebooks.py`).
+
 Esta pieza no sabe nada de páginas ni de HTTP (eso es `minigpt/app/main.py`): recibe textos y
 devuelve datos.
 """
 
+import math
 import unicodedata
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -25,6 +28,7 @@ import torch
 from minigpt.books import SIMPLER_LETTERS, lens_start
 from minigpt.config import LensConfig, WriteConfig
 from minigpt.copycheck import CopyReport
+from minigpt.notebooks import Notebooks
 from minigpt.sampling import chances
 from minigpt.writer import Writer, control, judge
 
@@ -90,14 +94,15 @@ class Lens:
         self.cfg = cfg
         self.model = writer.loaded.model.eval()  # modo examen: sin tapar números al azar
         self.vocab = writer.loaded.vocab
+        self.notebooks = Notebooks(self.model, cfg.notebooks)
         # Recuerda los últimos textos que pensó: cambiar la temperatura o la cabeza es volver a
         # leer la misma respuesta, no hace falta preguntarle de nuevo al modelo.
-        self._think = lru_cache(maxsize=REMEMBERED)(self._think_now)
+        self._think = lru_cache(maxsize=REMEMBERED)(self.notebooks.read)
 
     def look(self, text: str, *, temperature: float, view: View = None) -> Look:
         """Las candidatas para la letra que sigue a `text` y a dónde miró el modelo."""
         self._check_view(view)
-        thought = self._think(self._encode(text)[-self.model.block_size :])
+        thought = self._think(self._remembered(self._encode(text)))
         return self._see(thought, temperature, view)[0]
 
     def write(
@@ -106,8 +111,10 @@ class Lens:
         """Escribe hasta `letters` letras después de `text`, de a una, cada una con su sorteo.
 
         Es el lazo de `generate` (etapa 4) contado en cámara lenta: con la misma semilla escribe
-        lo mismo. Las letras se piensan a medida que se piden: si quien las pide frena, el modelo
-        también. Los errores del pedido saltan al llamarla, antes de la primera letra.
+        lo mismo, hasta que el texto no entra en su memoria (`generate` olvida de a una letra y la
+        lupa de a `forget`, que es mucho más rápido). Las letras se piensan a medida que se piden:
+        si quien las pide frena, el modelo también. Los errores del pedido saltan al llamarla,
+        antes de la primera letra.
         """
         self._check_view(view)
         ids = self._encode(text)
@@ -142,9 +149,9 @@ class Lens:
     ) -> Iterator[Step]:
         generator = torch.Generator().manual_seed(seed)
         for _ in range(letters):
-            # Sin anotarlo en la memoria: cada letra es un texto nuevo que no se vuelve a pedir, y
-            # desalojaría a los que sí.
-            thought = self._think_now(ids[-self.model.block_size :])
+            # Sin pasar por los textos recordados (`_think`): cada letra es un texto nuevo que no se
+            # vuelve a pedir, y desalojaría a los que sí.
+            thought = self.notebooks.read(self._remembered(ids))
             look, loaded = self._see(thought, temperature, view)
             drawn = int(torch.multinomial(loaded, 1, generator=generator))  # se tira el dado
             chance = loaded[drawn]
@@ -172,18 +179,18 @@ class Lens:
         )
         return look, loaded
 
-    @torch.no_grad()
-    def _think_now(self, ids: tuple[int, ...]) -> tuple[torch.Tensor, torch.Tensor]:
-        """El modelo piensa: sus apuestas crudas `(V,)` y los mapas `(capas, cabezas, T)`.
+    def _remembered(self, ids: tuple[int, ...]) -> tuple[int, ...]:
+        """La parte del texto que entra en su memoria: todo, o las últimas letras si es largo.
 
-        De cada mapa alcanza con la última fila: a quién miró la última letra, que es la que
-        adivina la que sigue.
+        Cuando no entra, olvida las más viejas de a `forget` (como mucho, media memoria). Depende
+        solo del largo del texto: mirar un texto y llegar a él escribiendo dan lo mismo.
         """
-        device = next(self.model.parameters()).device
-        logits, maps = self.model(torch.tensor([ids], device=device), return_attention=True)
-        # `.clone()`: en la CPU, `.cpu()` no copia, y recordar la última fila sería quedarse con
-        # los mapas enteros (unos 9 MB por texto).
-        return logits[0, -1].cpu().clone(), maps[0, :, :, -1].cpu().clone()
+        memory = self.model.block_size
+        extra = len(ids) - memory
+        if extra <= 0:
+            return ids
+        forget = max(1, min(self.cfg.forget, memory // 2))
+        return ids[math.ceil(extra / forget) * forget :]
 
     def _encode(self, text: str) -> tuple[int, ...]:
         text = tidy(text)

@@ -1,5 +1,6 @@
 """Tests del control de "¿copia el libro?": pedazos copiados, lo que se repite y lo inventado."""
 
+import numpy as np
 import pytest
 
 from minigpt.copycheck import BookIndex, CopyReport, check, mark, passages, summarize
@@ -151,3 +152,41 @@ def test_passages_never_cross_from_one_stretch_to_another():
     assert len(out) == 4 and all(len(p) == 100 for p in out)
     assert out[0] == out[1] == "a" * 100 and out[2] == out[3] == "b" * 100
     assert passages(["a" * 300, "corto"], count=2, letters=100) == ["a" * 100, "corto"]
+
+
+def test_a_long_copy_does_not_reread_it_all_for_every_word(monkeypatch):
+    # Alguien puede pegar una página entera del libro. Si cada palabra nueva obliga a comparar otra
+    # vez todas las anteriores, 4.000 letras tardan 9 segundos en el servidor gratis.
+    words = [f"palabra{i}" for i in range(600)]
+    index = BookIndex.from_text(" ".join(words))
+    asked = []
+    places = BookIndex.places_of
+    monkeypatch.setattr(
+        BookIndex, "places_of", lambda self, run: asked.append(len(run)) or places(self, run)
+    )
+    report = check(" ".join(words), index)
+    assert report.longest.words == 600 and report.copied == 1.0
+    assert sum(asked) <= 600  # y no 600 + 599 + 598...
+
+
+def test_the_fast_search_agrees_with_reading_the_whole_book():
+    # Un libro de pocas palabras (se repite mucho) y textos al azar: los pedazos tienen que ser los
+    # mismos que se encuentran buscando a mano, tira por tira.
+    rng = np.random.default_rng(0)
+    letters = list("abcd")
+    book = " ".join(rng.choice(letters, 300))
+    index = BookIndex.from_text(book)
+    for _ in range(30):
+        words = list(rng.choice([*letters, "z"], 40, p=[0.24] * 4 + [0.04]))
+        report = check(" ".join(words), index, min_words=3)
+        found = set()
+        for piece in report.pieces:
+            assert f" {piece.text} " in f" {book} "
+            found |= set(range(piece.start // 2, piece.end // 2 + 1))
+        by_hand = {
+            k
+            for i in range(len(words) - 2)
+            if f" {' '.join(words[i : i + 3])} " in f" {book} "
+            for k in range(i, i + 3)
+        }
+        assert found == by_hand

@@ -24,7 +24,7 @@ programa que la levanta. `minigpt/writer.py` junta lo que usaban `write.py` y ah
   letra anterior y la 4 las dos o tres de antes. De la capa 4 en adelante ninguna tiene un oficio
   fácil de nombrar: la página no les inventa uno.
 
-## Decisiones de Claude (Lucas delega lo técnico; revisalas)
+## Decisiones técnicas
 - **De fábrica se ve el promedio de las 36 cabezas** ("todas juntas") y una grilla de 6 × 6 para
   mirar una sola. Elegir una cabeza linda de fábrica sería mostrar la más vistosa, no la verdad.
 - **La temperatura la carga el servidor**, con la misma función `chances` de la etapa 4: una sola
@@ -60,4 +60,4 @@ programa que la levanta. `minigpt/writer.py` junta lo que usaban `write.py` y ah
 - [x] **Task 3:** `minigpt/app/main.py`: la API (libros, mirar, que siga, copia, muestras).
 - [x] **Task 4:** la página (lupa, "que siga", "aprendiendo a escribir", inglés y castellano).
 - [x] **Task 5:** `lens.py`, botones de VS Code, `Dockerfile` y sus tests; probar la imagen.
-- [ ] **Task 6:** revisión (agente `revisor` y code-review), tour, perillas medidas, PR.
+- [x] **Task 6:** revisión (agente `revisor` y code-review), tour, perillas medidas, PR.

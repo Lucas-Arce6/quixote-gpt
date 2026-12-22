@@ -11,7 +11,8 @@ betting. When it stops, the underlined pieces are the ones found word for word i
 
 **[▶ Try it in your browser](https://lucas-arce6.github.io/quixote-gpt/)**. The page opens
 instantly; the model runs on a free server that falls asleep without visitors, so writing your own
-text can take about a minute the first time (the page tells you, and meanwhile shows a saved example).
+text can take about 45 seconds the first time (the page tells you, and meanwhile shows a saved
+example).
 
 PyTorch on a GPU (RTX 2060, fp16 mixed precision) · FastAPI with streaming · Docker · GitHub
 Actions · plain JavaScript.
@@ -48,7 +49,7 @@ only reports the results.
 | **GPT, 10.8 million parameters, 14 minutes of training** | **67 of 100 · 1.09** | **64 of 100 · 1.17** |
 
 *Letters guessed at the first try, and the loss (how surprised it was by the real letter; lower is
-better).*
+better). The demo page says 65 for English: that is the score on the validation text.*
 
 ### Does it write, or does it recite?
 

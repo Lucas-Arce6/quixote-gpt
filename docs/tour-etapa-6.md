@@ -45,10 +45,10 @@ de cocinar en tu casa a atender un local.
   F12 → Console aparece "blocked by CORS policy".
 
 ## 5. La primera visita guardada y el despertador (`first-visit.json` y `minigpt/app/static/app.js`)
-- **Qué hace:** Render duerme el modelo a los 15 minutos sin visitas y despertarlo tarda. Mientras,
-  la página muestra una respuesta de verdad que se guardó al armarla (los platos de muestra en la
-  vidriera) y avisa. Golpea la puerta cada 5 segundos y, cuando contesta, sigue con lo que
-  escribiste.
+- **Qué hace:** Render duerme el modelo a los 15 minutos sin visitas y despertarlo tarda unos 42
+  segundos (medido). Mientras, la página muestra una respuesta de verdad que se guardó al armarla
+  (los platos de muestra en la vidriera) y avisa. Golpea la puerta cada 5 segundos y, cuando
+  contesta, sigue con lo que escribiste.
 - **Perillas:** `WAKE_NOTICE_MS` (cuándo avisa) y `WAKE_GIVE_UP_MS` (cuándo se rinde: 3 minutos).
 - **Síntoma si anda mal:** se queda en blanco al abrir (falta `first-visit.json`), o el cartel no se
   va nunca (la API no arranca, o el portero no la deja pasar).

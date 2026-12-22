@@ -64,5 +64,5 @@ La imagen se armó de cero (sin nada guardado de antes) en 1 min 43 s.
 - [x] **Task 6:** los GIF ("aprendiendo a escribir" y la lupa) y la captura.
 - [x] **Task 7:** README en inglés con resumen en español.
 - [x] **Task 8:** CI (`tests.yml`, `page.yml`, `requirements-ci.txt`).
-- [ ] **Task 9:** revisión (agente `revisor` y code-review), tour, perillas, guía de entrevista,
+- [x] **Task 9:** revisión (agente `revisor` y code-review), tour, perillas, guía de entrevista,
   borrador del post y PR. Después, con el OK de Lucas: repo público, Render y Pages.

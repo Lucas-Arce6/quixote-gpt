@@ -8,7 +8,11 @@
    4. Dibujar la hoja (el espejo debajo del campo de texto), las apuestas y a dónde miró.
    5. Que siga: las letras llegan de a una y se muestran a un ritmo que se pueda mirar.
    6. Aprendiendo a escribir.
-   7. El arranque. */
+   7. El arranque, y la espera cuando el servidor de la demo online está dormido.
+
+   La misma página sirve para dos casos. En la compu (lens.py), la API está en el mismo lugar. En la
+   demo online, la página está en GitHub Pages y la API en un servidor gratis que se duerme:
+   build_page.py deja anotado dónde está, y la primera visita guardada para mostrar mientras tanto. */
 
 "use strict";
 
@@ -20,6 +24,14 @@ const WASH = 0.5; // lo más fuerte que puede pintar el resaltador (para que la 
 const MOST = 5; // cuántas letras se nombran en "a dónde miró"
 const MIN_JUDGED = 8; // con menos palabras escritas, "¿copia el libro?" no dice nada
 const LANG_KEY = "quixote-gpt-lang";
+// Dónde está la API: vacío, en el mismo lugar que la página.
+const API = document.querySelector('meta[name="quixote-gpt-api"]').content;
+const REMOTE = API !== "";
+const BUSY_RETRY_MS = 1000; // si está ocupado, cuánto se espera antes de probar una vez más
+const WAKE_NOTICE_MS = 2500; // si tarda más que esto en contestar, se avisa que está despertando
+const WAKE_RETRY_MS = 5000; // cada cuánto se le vuelve a golpear la puerta
+const WAKE_ATTEMPT_MS = 20000; // cuánto se espera cada golpe
+const WAKE_GIVE_UP_MS = 180000; // después de esto, se avisa que no despertó
 const NAMES = { "quixote-en": "Don Quixote", "quijote-es": "Don Quijote", fierro: "Martín Fierro" };
 
 const $ = (id) => document.getElementById(id);
@@ -55,9 +67,16 @@ const TEXTS = {
       `This novel never uses ${letters}, so the model has no number for it. Delete it to go on.`,
     offline: "The app is not answering. Check that lens.py is still running, then type again.",
     broken: "The app answered with an error. The terminal where lens.py runs says what happened.",
+    brokenDemo: "The model answered with an error. Reload the page to try again.",
+    waking:
+      "The model runs on a free server that falls asleep when nobody visits. It is waking up, " +
+      "which takes about a minute. Meanwhile, further down you can watch how it learned to write.",
+    asleep: "Its bets for your sentence appear here as soon as it wakes up.",
+    gone: "The model did not wake up. Reload the page in a few minutes to try again.",
+    busy: "Several people are making it write right now. Try again in a few seconds.",
     full: "The sheet is full. Delete some text or start over to go on.",
     forgotten: (n) =>
-      `It remembers the last ${n} letters. The paler ones no longer count for its bet.`,
+      `It remembers ${n} letters at most. The paler ones no longer count for its bet.`,
     copied: (minWords, share, book) =>
       [`Underlined`, `: ${minWords} or more words in a row that are in the novel, word for word. ` +
        `That is ${share} of every 100 words of its latest stretch. A real passage of the novel ` +
@@ -99,6 +118,7 @@ const TEXTS = {
     aboutSource:
       "It learned from John Ormsby's English translation (1885) and, in a separate model, from " +
       "Cervantes' original. Both texts come from Project Gutenberg.",
+    aboutCode: "The code and the measurements, on GitHub",
   },
   es: {
     langGroup: "Idioma de la página",
@@ -128,9 +148,17 @@ const TEXTS = {
       `Esta novela nunca usa ${letters}: el modelo no tiene un número para eso. Borralo para seguir.`,
     offline: "La app no contesta. Fijate que lens.py siga corriendo y volvé a escribir.",
     broken: "La app contestó con un error. En la terminal donde corre lens.py dice qué pasó.",
+    brokenDemo: "El modelo contestó con un error. Recargá la página para probar de nuevo.",
+    waking:
+      "El modelo vive en un servidor gratis que se duerme cuando nadie lo visita. Se está " +
+      "despertando: tarda cerca de un minuto. Mientras tanto, más abajo podés mirar cómo " +
+      "aprendió a escribir.",
+    asleep: "Apenas se despierte, acá aparecen sus apuestas para tu frase.",
+    gone: "El modelo no se despertó. Recargá la página en unos minutos para probar de nuevo.",
+    busy: "Varias personas lo están haciendo escribir ahora. Probá de nuevo en unos segundos.",
     full: "La hoja está llena. Borrá un poco o empezá de nuevo para seguir.",
     forgotten: (n) =>
-      `Se acuerda de las últimas ${n} letras. Las más claras ya no cuentan para su apuesta.`,
+      `Se acuerda de ${n} letras como mucho. Las más claras ya no cuentan para su apuesta.`,
     copied: (minWords, share, book) =>
       [`Subrayado`, `: ${minWords} palabras seguidas o más que están tal cual en la novela. Son ` +
        `${share} de cada 100 palabras de lo último que escribió. Un pasaje de verdad de la novela ` +
@@ -172,6 +200,7 @@ const TEXTS = {
     aboutSource:
       "Aprendió con el original de Cervantes y, en otro modelo aparte, con la traducción inglesa " +
       "de John Ormsby (1885). Los dos textos salen de Project Gutenberg.",
+    aboutCode: "El código y las mediciones, en GitHub",
   },
 };
 
@@ -218,6 +247,7 @@ function setLanguage(next) {
   for (const button of document.querySelectorAll("[data-lang]")) {
     button.setAttribute("aria-pressed", String(button.dataset.lang === lang));
   }
+  drawServer();
   if (!state.info) {
     if (state.problem) $("bets-message").textContent = t(state.problem);
   } else {
@@ -238,10 +268,16 @@ const state = {
   view: null, // {layer, head}, o null: todas juntas
   temperature: 0.8,
   look: null, // lo último que contestó la lupa: {data, text}
+  forgotten: 0, // cuántas letras del principio ya no recordaba en esa respuesta
   draw: null, // el sorteo que se está mostrando: {letter, chance, rank}
   lastDraw: null, // el último sorteo, para la nota
   unknown: [], // letras que el libro no usa
   problem: null, // "offline" si la app no contesta, "broken" si contesta con un error
+  awake: !REMOTE, // ¿el servidor de la demo está despierto? En la compu, siempre
+  knocking: false, // ya se lo está esperando
+  server: null, // el cartel del servidor: "waking", "gone", "busy" o nada
+  stumbled: false, // despertó y el pedido volvió a fallar: a la segunda, no se insiste
+  saved: null, // la primera visita guardada de la demo online (first-visit.json)
   copy: null, // ¿copia el libro?: {from, report}
   job: null, // "que siga" en marcha
   drafts: [], // aprendiendo a escribir
@@ -290,13 +326,30 @@ let settleTimer = 0;
 
 const knobs = () => ({ temperature: state.temperature, view: state.view });
 
-function post(path, body, signal) {
-  return fetch(path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-    signal,
-  });
+/** Un pedido al modelo. En la demo, si tarda, lo más probable es que se haya dormido: se avisa. */
+async function post(path, body, signal) {
+  let warned = false;
+  const warn = () => {
+    warned = true;
+    showServer("waking");
+  };
+  const late = REMOTE ? setTimeout(warn, WAKE_NOTICE_MS) : 0;
+  try {
+    const response = await fetch(`${API}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal,
+    });
+    showServer(null); // contestó: está despierto
+    state.stumbled = false;
+    return response;
+  } catch (error) {
+    if (warned) showServer(null); // el aviso era de este pedido, que se cortó
+    throw error;
+  } finally {
+    clearTimeout(late);
+  }
 }
 
 /** Las letras que el modelo no conoce, si contestó eso. Ninguna: la respuesta sirve. */
@@ -304,10 +357,44 @@ async function unknownIn(response) {
   if (response.ok) return [];
   const detail = response.status === 422 ? (await response.json()).detail : null;
   if (detail && detail.code === "unknown_letters") return detail.letters;
-  throw Object.assign(new Error(`HTTP ${response.status}`), { answered: true });
+  throw Object.assign(new Error(`HTTP ${response.status}`), { status: response.status });
 }
-/** Contestó mal o no contestó: son dos problemas distintos, y se arreglan en lugares distintos. */
-const problemOf = (error) => (error.answered ? "broken" : "offline");
+
+/** Contestó mal o no contestó: son dos problemas distintos, y se arreglan en lugares distintos.
+    En la demo, si no contestó es que se durmió: no es un problema, se lo espera. Pero si despierta
+    y el mismo pedido vuelve a fallar, el problema es otro: golpear de nuevo no lo arregla. */
+function noteProblem(error) {
+  if (error.status === 429) {
+    showServer("busy");
+  } else if (!REMOTE) {
+    state.problem = error.status ? "broken" : "offline";
+  } else if (error.status || state.stumbled) {
+    state.problem = "brokenDemo";
+    state.stumbled = false;
+  } else {
+    state.stumbled = true;
+    knock();
+  }
+}
+
+/** Guarda una respuesta de la lupa para el texto `asked`. */
+function keepLook(data, asked) {
+  state.look = { data, text: asked };
+  state.forgotten = Array.from(asked).length - data.attention.length;
+}
+
+/** No hay respuesta para lo que está escrito: tampoco se sabe qué letras olvidó. */
+function dropLook() {
+  state.look = null;
+  state.forgotten = 0;
+}
+
+/** La respuesta guardada, si lo que hay en la hoja es la frase inicial con las perillas de fábrica. */
+function savedLook() {
+  const same = text() === state.book.start && !state.view;
+  if (!state.saved || !same || state.temperature !== state.info.temperature.start) return null;
+  return state.saved.looks[state.book.key] || null;
+}
 
 function cancelLook() {
   clearTimeout(lookTimer);
@@ -324,9 +411,14 @@ function refreshLook(wait = 0) {
 
 async function askLook() {
   const asked = text();
-  if (!asked) {
-    state.look = null;
+  const saved = asked ? savedLook() : null;
+  if (!asked || saved || !state.awake) {
+    dropLook();
+    state.draw = state.problem = null;
     state.unknown = [];
+    if (saved) keepLook(saved, asked);
+    else if (asked) knock(); // cuando despierte, vuelve a pedir
+    else if (state.awake) showServer(null); // no hay nada que esperar
     drawAll();
     return;
   }
@@ -337,13 +429,14 @@ async function askLook() {
     const unknown = await unknownIn(response);
     const data = unknown.length ? null : await response.json();
     if (looking !== mine) return;
-    state.look = data ? { data, text: asked } : null;
+    if (data) keepLook(data, asked);
+    else dropLook();
     state.unknown = unknown;
     state.problem = null;
   } catch (error) {
     if (looking !== mine || error.name === "AbortError") return;
-    state.look = null;
-    state.problem = problemOf(error);
+    dropLook();
+    noteProblem(error);
   }
   looking = null;
   state.draw = null;
@@ -353,7 +446,7 @@ async function askLook() {
 /** ¿Copia el libro? Juzga lo último que el modelo escribió de corrido: lo que puso la persona no. */
 async function askCopy() {
   const end = state.byModel.lastIndexOf(true) + 1;
-  if (!end) return;
+  if (!end || !state.awake) return;
   const from = state.byModel.lastIndexOf(false, end - 1) + 1;
   const asked = text();
   const book = state.book;
@@ -386,7 +479,6 @@ function attentionOnSheet() {
 function drawSheet() {
   const { from, weights } = attentionOnSheet();
   const most = Math.max(...weights, 1e-9);
-  const remembered = state.letters.length - state.book.memory;
   const unknown = new Set(state.unknown);
   const copied = new Array(state.letters.length).fill(false);
   if (state.copy) {
@@ -409,7 +501,7 @@ function drawSheet() {
     const kinds = [];
     if (state.byModel[i]) kinds.push("by-model");
     if (copied[i]) kinds.push("copied");
-    if (i < remembered) kinds.push("forgotten");
+    if (i < state.forgotten) kinds.push("forgotten");
     if (unknown.has(letter)) kinds.push("unknown");
     if (state.draw && i === state.letters.length - 1) kinds.push("drawn");
     const kind = kinds.join(" ");
@@ -440,7 +532,9 @@ function drawBets() {
       ? t("unknown", state.unknown.map(quoted).join(" "))
       : state.letters.length === 0
         ? t("empty")
-        : "";
+        : state.server === "waking" && !state.look
+          ? t("asleep")
+          : "";
   if ($("bets-message").textContent !== message) $("bets-message").textContent = message;
   if (!state.look || message) {
     list.replaceChildren();
@@ -498,7 +592,7 @@ function drawNotes() {
   const full = state.letters.length >= state.info.max_text;
   $("sheet-note").textContent = full
     ? t("full")
-    : state.letters.length > state.book.memory
+    : state.forgotten > 0 && state.letters.length > state.forgotten
       ? t("forgotten", number(state.book.memory))
       : "";
 
@@ -558,8 +652,15 @@ function drawMost() {
   $("most-label").hidden = order.length === 0;
 }
 
+/** El cartel del servidor de la demo: va aparte, porque puede hacer falta antes que todo lo demás. */
+function drawServer() {
+  const message = state.server ? t(state.server) : "";
+  if ($("wake-note").textContent !== message) $("wake-note").textContent = message;
+}
+
 function drawActions() {
-  const ready = state.letters.length > 0 && !state.unknown.length && !state.problem;
+  const ready =
+    state.letters.length > 0 && !state.unknown.length && !state.problem && state.awake;
   const full = state.letters.length >= state.info.max_text;
   $("keep-going").textContent = t(state.job ? "stop" : "keepGoing");
   $("keep-going").disabled = !state.job && (!ready || full);
@@ -659,7 +760,7 @@ async function* linesOf(response) {
 }
 
 function showStep(step) {
-  state.look = { data: step.look, text: text() }; // lo que veía antes de tirar el dado
+  keepLook(step.look, text()); // lo que veía antes de tirar el dado
   state.letters.push(step.letter);
   state.byModel.push(true);
   state.draw = state.lastDraw = { letter: step.letter, chance: step.chance, rank: step.rank };
@@ -673,6 +774,9 @@ async function write(left) {
   state.job = job;
   state.copy = null;
   drawAll();
+  // Al cambiar una perilla se corta un pedido y se manda otro: el lugar que dejó el primero puede
+  // tardar una letra en liberarse. Por eso el primer "ocupado" se prueba de nuevo.
+  let retried = false;
   while (left > 0 && state.job === job) {
     job.controller = new AbortController();
     job.changed = false;
@@ -689,6 +793,7 @@ async function write(left) {
       if (unknown.length) break;
       for await (const step of linesOf(response)) {
         if (state.job !== job || job.changed) break;
+        retried = false;
         showStep(step);
         came++;
         left--;
@@ -700,8 +805,13 @@ async function write(left) {
       }
     } catch (error) {
       if (state.job !== job) return; // lo frenaron: cortar el pedido es lo que se buscaba
+      if (error.status === 429 && !retried) {
+        retried = true;
+        await pause(BUSY_RETRY_MS);
+        continue;
+      }
       if (!job.changed) {
-        state.problem = problemOf(error);
+        noteProblem(error);
         break;
       }
     }
@@ -713,7 +823,7 @@ async function write(left) {
 function finishWriting() {
   state.job = null;
   drawAll();
-  if (state.problem) return;
+  if (state.problem || state.server === "busy") return;
   settleTimer = setTimeout(refreshLook, HOLD_MS); // el último sorteo queda un momento a la vista
   askCopy();
 }
@@ -749,8 +859,7 @@ async function loadDrafts() {
   const book = state.book;
   stopPlaying();
   try {
-    const response = await fetch(`/api/samples/${encodeURIComponent(book.key)}`);
-    const body = response.ok ? await response.json() : { samples: [], start: "" };
+    const body = (state.saved && state.saved.samples[book.key]) || (await askDrafts(book));
     if (state.book !== book) return;
     state.drafts = body.samples;
     state.draftStart = body.start;
@@ -761,6 +870,11 @@ async function loadDrafts() {
   state.moment = Math.min(state.moment, Math.max(0, state.drafts.length - 1));
   $("moment").max = Math.max(0, state.drafts.length - 1);
   drawDraft();
+}
+
+async function askDrafts(book) {
+  const response = await fetch(`${API}/api/samples/${encodeURIComponent(book.key)}`);
+  return response.ok ? response.json() : { samples: [], start: "" };
 }
 
 function drawDraft() {
@@ -827,7 +941,8 @@ function freshSheet() {
 
 /** Olvida todo lo que se sabía del texto anterior. */
 function forget() {
-  state.look = state.draw = state.lastDraw = state.copy = state.problem = null;
+  dropLook();
+  state.draw = state.lastDraw = state.copy = state.problem = null;
   state.unknown = [];
 }
 
@@ -910,19 +1025,66 @@ function listenLanguage() {
   }
 }
 
-async function begin() {
-  setLanguage(pickLanguage());
-  listenLanguage();
-  let info;
-  try {
-    const response = await fetch("/api/books");
-    if (!response.ok) throw Object.assign(new Error(), { answered: true });
-    info = await response.json();
-  } catch (error) {
-    state.problem = problemOf(error);
-    $("bets-message").textContent = t(state.problem);
-    return;
+/** Le pide la ficha de los modelos a la API. En la demo insiste: despertar tarda cerca de un minuto. */
+async function askBooks() {
+  const started = performance.now();
+  for (;;) {
+    try {
+      const options = REMOTE ? { signal: AbortSignal.timeout(WAKE_ATTEMPT_MS) } : {};
+      const response = await fetch(`${API}/api/books`, options);
+      if (!response.ok) throw Object.assign(new Error(), { status: response.status });
+      return await response.json();
+    } catch (error) {
+      if (!REMOTE || performance.now() - started > WAKE_GIVE_UP_MS) throw error;
+      await pause(WAKE_RETRY_MS);
+    }
   }
+}
+
+function showServer(notice) {
+  if (state.server === notice) return;
+  state.server = notice;
+  drawServer();
+  if (state.info) drawAll();
+}
+
+/** La demo online: golpea la puerta del servidor hasta que despierta y sigue con lo que haya en la
+    hoja. Al abrir la página espera un ratito antes de avisar: si está despierto, contesta al toque. */
+async function knock(noticeAfter = 0) {
+  if (state.knocking) return;
+  state.knocking = true;
+  state.awake = false;
+  const notice = setTimeout(showServer, noticeAfter, "waking");
+  try {
+    const info = await askBooks();
+    state.awake = true;
+    clearTimeout(notice);
+    showServer(null);
+    if (!state.info) {
+      open(info); // no había primera visita guardada
+    } else if (!state.job) {
+      refreshLook();
+      if (!state.copy) askCopy();
+    }
+  } catch {
+    clearTimeout(notice);
+    showServer("gone");
+  }
+  state.knocking = false;
+}
+
+/** La primera visita que guardó build_page.py. Sin ella la página anda igual, pero espera vacía. */
+async function loadSaved() {
+  try {
+    const response = await fetch("first-visit.json");
+    return response.ok ? await response.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Con la ficha de los modelos ya se puede mostrar todo lo demás. */
+function open(info) {
   state.info = info;
   state.temperature = info.temperature.start;
   const knob = $("temperature");
@@ -934,6 +1096,24 @@ async function begin() {
   listen();
   openBook(info.books[0].key);
   drawBooks();
+}
+
+async function begin() {
+  setLanguage(pickLanguage());
+  listenLanguage();
+  if (REMOTE) {
+    knock(WAKE_NOTICE_MS); // lo primero: cuanto antes se golpea la puerta, antes despierta
+    const saved = await loadSaved();
+    state.saved = saved;
+    if (saved && !state.info) open(saved.books);
+    return;
+  }
+  try {
+    open(await askBooks());
+  } catch (error) {
+    noteProblem(error);
+    $("bets-message").textContent = t(state.problem);
+  }
 }
 
 begin();

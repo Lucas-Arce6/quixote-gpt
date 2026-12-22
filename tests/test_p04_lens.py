@@ -6,7 +6,7 @@ import torch
 from minigpt.books import BOOKS
 from minigpt.config import GPTConfig, LensConfig
 from minigpt.copycheck import BookIndex
-from minigpt.lens import Lens, UnknownLetters, tidy
+from minigpt.lens import Lens, Look, UnknownLetters, tidy
 from minigpt.model import GPT
 from minigpt.sampling import generate, letter_chances
 from minigpt.storage import Loaded
@@ -93,11 +93,41 @@ def test_a_head_that_does_not_exist_is_refused(lens):
             lens.look("de la", temperature=1, view=view)
 
 
-def test_a_long_text_only_gets_attention_on_the_letters_it_remembers(lens):
+def same(one: Look, other: Look) -> bool:
+    """La misma mirada, salvo el último decimal: con apuntes las cuentas se hacen en otro orden."""
+    return (
+        [c.letter for c in one.candidates] == [c.letter for c in other.candidates]
+        and [c.chance for c in one.candidates]
+        == pytest.approx([c.chance for c in other.candidates], abs=1e-5)
+        and one.others_chance == pytest.approx(other.others_chance, abs=1e-5)
+        and one.attention == pytest.approx(other.attention, abs=1e-5)
+    )
+
+
+def test_a_long_text_only_gets_attention_on_the_letters_it_remembers():
+    lens = Lens(toy_writer(), LensConfig(forget=1))  # olvida de a una letra
     text = "de cuyo nombre no quiero acordarme"
     look = lens.look(text, temperature=0.8)
     assert len(look.attention) == 16  # la memoria del de juguete
-    assert look == lens.look(text[-16:], temperature=0.8)
+    assert same(look, lens.look(text[-16:], temperature=0.8))
+
+
+@pytest.mark.parametrize(
+    "length, remembered", [(16, 16), (17, 13), (18, 14), (20, 16), (21, 13), (34, 14)]
+)
+def test_when_its_memory_is_full_it_forgets_several_letters_at_once(length, remembered):
+    lens = Lens(toy_writer(), LensConfig(forget=4))
+    text = BOOK[:length]
+    look = lens.look(text, temperature=0.8)
+    assert len(look.attention) == remembered
+    assert same(look, lens.look(text[-remembered:], temperature=0.8))
+
+
+def test_it_never_forgets_more_than_half_of_its_memory():
+    lens = Lens(toy_writer(), LensConfig(forget=500))
+    for length in range(1, 60):
+        seen = len(lens.look(BOOK[:length], temperature=0.8).attention)
+        assert seen == length if length <= 16 else 8 < seen <= 16
 
 
 def test_changing_the_temperature_or_the_head_does_not_think_again(lens):
@@ -131,7 +161,8 @@ def test_look_tidies_the_text(lens):
     assert lens.look("Sen\u0303or", temperature=1) == lens.look("Señor", temperature=1)
 
 
-def test_write_is_the_same_as_the_write_program(lens):
+def test_write_is_the_same_as_the_write_program():
+    lens = Lens(toy_writer(), LensConfig(forget=1))  # `write.py` olvida de a una letra
     vocab = lens.writer.loaded.vocab
     expected = generate(
         lens.writer.loaded.model,
@@ -148,7 +179,7 @@ def test_write_is_the_same_as_the_write_program(lens):
 def test_each_step_shows_the_draw_it_came_from(lens):
     text = "de la Manch"
     for step in lens.write(text, 12, temperature=0.9, seed=3):
-        assert step.look == lens.look(text, temperature=0.9)  # lo que veía antes de tirar el dado
+        assert same(step.look, lens.look(text, temperature=0.9))  # lo que veía antes del dado
         if step.rank <= len(step.look.candidates):
             drawn = step.look.candidates[step.rank - 1]
             assert (drawn.letter, drawn.chance) == (step.letter, step.chance)
@@ -164,6 +195,14 @@ def test_write_checks_the_request_before_the_first_letter(lens):
         lens.write("un kilo", 5, temperature=1, seed=0)
     with pytest.raises(ValueError, match="layer"):
         lens.write("un", 5, temperature=1, seed=0, view=(9, 9))
+
+
+def test_writing_reads_one_new_letter_at_a_time(lens):
+    read = []
+    lens.model.register_forward_hook(lambda _, args, __: read.append(args[0].shape[1]))
+    list(lens.write("de la", 20, temperature=1, seed=0))
+    # Las 5 de la frase y después de a una; al llenarse la memoria (16) olvida 8 y relee una vez.
+    assert read == [5] + [1] * 11 + [9] + [1] * 7
 
 
 def test_write_thinks_only_when_asked_for_the_next_letter(lens):
@@ -207,6 +246,8 @@ def test_lens_config_checks_its_knobs():
         {"temperature": 0},
         {"temperature": 9},
         {"letters": 0},
+        {"forget": 0},
+        {"notebooks": 0},
         {"device": "tpu"},
     ):
         with pytest.raises(ValueError, match=next(iter(bad))):

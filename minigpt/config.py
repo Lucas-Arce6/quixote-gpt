@@ -155,10 +155,20 @@ class LensConfig:
     letters: int = 240  # cuántas letras escribe cada "que siga"
     max_text: int = 4000  # el largo máximo de la hoja, en letras
     min_words: int = 4  # desde cuántas palabras seguidas un pedazo se subraya como copiado
+    # Cuando el texto no entra en su memoria, cuántas letras viejas olvida de golpe. Con 1 olvida
+    # de a una, como `write.py`, pero tiene que releer toda la página en cada letra (la hoja se
+    # corrió y los apuntes no sirven). Olvidando de a muchas, relee una vez cada tanto.
+    forget: int = 128
+    # Cuántos cuadernos de apuntes guarda por modelo (unos 5 MB cada uno): lo que leyó hace poco,
+    # para no releerlo. Con varias visitas a la vez conviene que haya uno para cada una.
+    notebooks: int = 4
+    # Cuántos "que siga" se atienden a la vez. A los demás se les contesta que prueben en un ratito:
+    # con más, a cada visita le tocaría esperar varios segundos por letra.
+    writers: int = 4
     device: str = "auto"  # "auto" (la GPU si hay), "cpu" o "cuda"
 
     def __post_init__(self) -> None:
-        for name in ("shown", "letters", "max_text", "min_words"):
+        for name in ("shown", "letters", "max_text", "min_words", "forget", "notebooks", "writers"):
             _require(getattr(self, name) >= 1, name, "un entero de 1 para arriba", self)
         low, high = LENS_TEMPERATURES
         _require(low <= self.temperature <= high, "temperature", f"de {low} a {high}", self)

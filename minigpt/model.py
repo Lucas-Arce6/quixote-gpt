@@ -20,13 +20,73 @@ anteriores (hasta `block_size`), y la pieza que lo deja mirar atrás es la **ate
 Cumple el mismo trato que todos los modelos del proyecto (ver `metrics.py`): recibe pedazos
 `(B, T)` y devuelve cuánto apuesta a cada letra en cada posición `(B, T, V)`. Con
 `return_attention=True` devuelve además a dónde miró cada cabeza de cada bloque: es lo que dibuja
-el mapa de atención y lo que va a mostrar la lupa.
+el mapa de atención y lo que muestra la lupa.
+
+Para escribir rápido hay una pieza más, **los apuntes** (`Memory`, lo que en los papers se llama
+*KV cache*): las etiquetas y los contenidos de las letras ya leídas quedan anotados, y cada letra
+nueva se piensa sola, mirando los apuntes, en vez de releer toda la página. Las apuestas son las
+mismas.
 """
 
 import torch
 from torch import nn
 
 from minigpt.config import GPTConfig
+
+
+class Notes:
+    """Los apuntes de un bloque: la etiqueta y el contenido de cada letra que ya leyó.
+
+    El cuaderno se compra entero de entrada (`block_size` renglones) y se va llenando: agrandarlo
+    con cada letra sería copiar todo de nuevo cada vez.
+    """
+
+    def __init__(self, block_size: int) -> None:
+        self.block_size = block_size
+        self.length = 0  # cuántas letras hay anotadas
+        self._key = self._value = torch.empty(0)
+
+    def add(self, key: torch.Tensor, value: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """Anota las letras nuevas `(B, cabezas, T, tamaño)` y devuelve todas las anotadas."""
+        if self.length == 0:
+            batch, heads, _, size = key.shape
+            self._key = key.new_empty(batch, heads, self.block_size, size)
+            self._value = value.new_empty(batch, heads, self.block_size, size)
+        end = self.length + key.shape[-2]
+        self._key[:, :, self.length : end] = key
+        self._value[:, :, self.length : end] = value
+        self.length = end
+        return self._key[:, :, :end], self._value[:, :, :end]
+
+    def copy_start(self, other: "Notes", length: int) -> None:
+        """Arranca con una copia de los primeros `length` renglones de otro cuaderno."""
+        self._key, self._value = torch.empty_like(other._key), torch.empty_like(other._value)
+        self._key[:, :, :length] = other._key[:, :, :length]
+        self._value[:, :, :length] = other._value[:, :, :length]
+        self.length = length
+
+
+class Memory:
+    """Los apuntes de todos los bloques (*KV cache*), para pensar solo las letras nuevas.
+
+    Es un copista que, para escribir la letra 200, mira sus apuntes de las 199 anteriores en vez
+    de releer la hoja desde el principio. Sirve mientras no cambie nada de lo anotado: cada letra
+    tiene su lugar (la primera, la segunda...), así que si la hoja se corre hay que empezar un
+    cuaderno nuevo.
+    """
+
+    def __init__(self, cfg: GPTConfig) -> None:
+        self.blocks = [Notes(cfg.block_size) for _ in range(cfg.n_layer)]
+
+    @property
+    def length(self) -> int:
+        """Cuántas letras ya leyó."""
+        return self.blocks[0].length
+
+    def copy_start(self, other: "Memory", length: int) -> None:
+        """Arranca con una copia de lo que otro cuaderno tiene de las primeras `length` letras."""
+        for mine, theirs in zip(self.blocks, other.blocks):
+            mine.copy_start(theirs, length)
 
 
 def causal_attention(
@@ -38,15 +98,19 @@ def causal_attention(
     dimensiones de adelante pueden ser la tanda y las cabezas: la cuenta es la misma). Devuelve lo
     que juntó cada letra `(..., T, tamaño)` y cuánto miró a cada una `(..., T, T)`: en cada fila,
     la letra que pregunta; en cada columna, la que miró. Cada fila suma 1.
+
+    Con apuntes (`Memory`) hay menos preguntas que etiquetas: preguntan solo las letras nuevas, que
+    son las últimas, y miran todas las anotadas.
     """
-    length, size = query.shape[-2], query.shape[-1]
+    asking, looked_at, size = query.shape[-2], key.shape[-2], query.shape[-1]
     # Cuánto se parece cada pregunta a cada etiqueta: un número por pareja de letras. Se achica
     # según el tamaño para que, con cabezas más anchas, las comparaciones no se disparen y la
     # atención no quede toda en una sola letra desde el arranque.
     scores = query @ key.transpose(-2, -1) / size**0.5  # (..., T, T)
     # Nunca mirar el futuro: las casillas arriba de la diagonal (letras que todavía no se
     # escribieron) valen "menos infinito", y al pasar a proporciones quedan en 0.
-    past = torch.ones(length, length, dtype=torch.bool, device=query.device).tril()
+    past = torch.ones(asking, looked_at, dtype=torch.bool, device=query.device)
+    past = past.tril(looked_at - asking)
     scores = scores.masked_fill(~past, float("-inf"))
     weights = torch.softmax(scores, dim=-1)  # cada fila reparte 1 entre las letras que ve
     return weights @ value, weights  # cada letra se lleva una mezcla de los contenidos
@@ -69,8 +133,13 @@ class MultiHeadAttention(nn.Module):
         self.value = nn.Linear(cfg.n_embd, cfg.n_embd, bias=False)
         self.proj = nn.Linear(cfg.n_embd, cfg.n_embd)  # junta lo que trajo cada cabeza
 
-    def forward(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-        """`(B, T, ancho)` → lo que trajo la atención `(B, T, ancho)` y sus pesos `(B, cabezas, T, T)`."""
+    def forward(
+        self, x: torch.Tensor, notes: Notes | None = None
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """`(B, T, ancho)` → lo que trajo la atención `(B, T, ancho)` y sus pesos `(B, cabezas, T, T)`.
+
+        Con `notes`, `x` son solo las letras nuevas: se anotan y miran también a las de antes.
+        """
         batch, length, width = x.shape
 
         def split_heads(t: torch.Tensor) -> torch.Tensor:
@@ -80,6 +149,8 @@ class MultiHeadAttention(nn.Module):
         query = split_heads(self.query(x))
         key = split_heads(self.key(x))
         value = split_heads(self.value(x))
+        if notes is not None:
+            key, value = notes.add(key, value)
         out, weights = causal_attention(query, key, value)
         # Las cabezas otra vez una al lado de la otra: (B, T, ancho).
         out = out.transpose(1, 2).reshape(batch, length, width)
@@ -124,8 +195,10 @@ class Block(nn.Module):
         self.norm_thinking = nn.LayerNorm(cfg.n_embd)
         self.thinking = FeedForward(cfg)
 
-    def forward(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-        looked, weights = self.attention(self.norm_attention(x))
+    def forward(
+        self, x: torch.Tensor, notes: Notes | None = None
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        looked, weights = self.attention(self.norm_attention(x), notes)
         x = x + self.drop(looked)  # atajo: lo que sabía, más lo que trajo de las otras letras
         x = x + self.thinking(self.norm_thinking(x))  # atajo: más lo que pensó solo
         return x, weights
@@ -153,24 +226,28 @@ class GPT(nn.Module):
         return self.cfg.block_size
 
     def forward(
-        self, idx: torch.Tensor, return_attention: bool = False
+        self, idx: torch.Tensor, return_attention: bool = False, memory: Memory | None = None
     ) -> torch.Tensor | tuple[torch.Tensor, torch.Tensor]:
         """Pedazos `(B, T)` → cuánto apuesta a cada letra en cada posición `(B, T, V)`.
 
         Con `return_attention=True` devuelve también a dónde miró cada cabeza de cada bloque:
         `(B, bloques, cabezas, T, T)`.
+
+        Con `memory` (para escribir), `idx` son solo las letras nuevas, las que siguen a las que ya
+        están en los apuntes: quedan anotadas para la próxima.
         """
-        length = idx.shape[1]
+        read = 0 if memory is None else memory.length
+        length = read + idx.shape[1]
         if length > self.cfg.block_size:
             raise ValueError(
                 f"el pedazo tiene {length} letras y el modelo mira como mucho {self.cfg.block_size} "
                 "para atrás (block_size): cortalo, o usá un modelo con más memoria"
             )
-        places = torch.arange(length, device=idx.device)
+        places = torch.arange(read, length, device=idx.device)
         x = self.drop(self.letter_embedding(idx) + self.position_embedding(places))
         maps = []
-        for block in self.blocks:
-            x, weights = block(x)
+        for i, block in enumerate(self.blocks):
+            x, weights = block(x, None if memory is None else memory.blocks[i])
             if return_attention:
                 maps.append(weights)
         logits = self.out(self.norm_out(x))

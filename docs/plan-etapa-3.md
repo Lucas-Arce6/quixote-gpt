@@ -20,7 +20,7 @@ etapa 4 y la lupa en la 5). `minigpt/plots.py` suma la curva. Programa nuevo: `t
 
 **Spec:** `docs/diseno.md` (secciones "Entrenar" y "Etapas").
 
-## Decisiones de Claude (Lucas delega lo técnico; revisalas)
+## Decisiones técnicas
 - **La receta del "baby GPT" de nanoGPT**, la referencia pública del diseño: `lr` 0,001 con 100
   pasos de calentamiento y bajada suave (coseno) hasta 0,0001 en el último paso, 5.000 pasos,
   tandas de 64 × 256, freno a los pesos grandes (`weight_decay` 0,1, solo en las planillas: no en

@@ -45,7 +45,7 @@ Claude:** `attention_demo.py` entrena el de bolsillo (`DEMO_GPT`, 1.000 pasos); 
 sigue siendo el de fábrica, que se entrena de verdad en la etapa 3 con fp16 y más tiempo. "El
 grande en el mismo tiempo" queda como perilla (`--set n_layer=6 n_head=6 n_embd=384 steps=500`).
 
-## Decisiones de Claude (Lucas delega lo técnico; revisalas)
+## Decisiones técnicas
 - **`block_size` vive en una sola caja.** Hoy está en `TrainConfig`, pero es la memoria del modelo:
   pasa a `GPTConfig` (y a `BigramConfig` para el bigrama, al que le da igual: es el largo de sus
   pedazos). `train()` lo recibe aparte (`block_size=`), igual que `evaluate` y `generate`

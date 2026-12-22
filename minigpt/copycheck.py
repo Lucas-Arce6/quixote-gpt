@@ -18,8 +18,10 @@ modelo copia como el libro, escribe a su manera; si copia mucho más, recita.
 
 import re
 from collections.abc import Iterable, Sequence
+from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 
+import numpy as np
 import torch
 
 # Una palabra: letras (con tildes y ñ) y números seguidos. Los signos y espacios las separan.
@@ -27,12 +29,22 @@ WORD = re.compile(r"\w+")
 MIN_WORDS = 4  # desde cuántas palabras seguidas un pedazo cuenta como copiado
 
 
+NO_WORD = -1  # el cartelito que separa dos tramos del libro: no es ninguna palabra
+
+
 @dataclass(frozen=True)
 class BookIndex:
-    """El libro preparado para buscar rápido: sus palabras en minúscula, en fila y sin signos."""
+    """El libro preparado para buscar rápido, como el índice alfabético del final de un manual.
 
-    joined: str  # " en un lugar de la mancha de cuyo ... ": cada palabra entre dos espacios
-    vocabulary: frozenset[str]  # todas las palabras distintas del libro
+    Cada palabra distinta (en minúscula y sin signos) tiene su número, y el índice dice en qué
+    lugares del libro está. Para buscar una frase no hace falta recorrer el libro: alcanza con ir
+    a los lugares donde está su palabra más rara y fijarse si las de al lado coinciden.
+    """
+
+    numbers: dict[str, int]  # el número de cada palabra distinta
+    words: np.ndarray  # el libro entero, palabra por palabra, en números
+    places: np.ndarray  # los lugares de todas las palabras, agrupados por palabra
+    first: np.ndarray  # dónde arranca en `places` el grupo de cada palabra
 
     @classmethod
     def from_text(cls, text: str) -> "BookIndex":
@@ -42,19 +54,56 @@ class BookIndex:
     def from_texts(cls, texts: Iterable[str]) -> "BookIndex":
         """El índice de varios tramos del libro, sin pegarlos entre sí.
 
-        Entre tramo y tramo va una "|", que no es una palabra: ninguna búsqueda la puede cruzar.
+        Entre tramo y tramo va un cartelito que no es ninguna palabra: ninguna búsqueda lo cruza.
         """
-        stretches = [[word.lower() for word in WORD.findall(text)] for text in texts]
-        joined = " | ".join(" ".join(words) for words in stretches)
-        vocabulary = frozenset(word for words in stretches for word in words)
-        return cls(joined=f" {joined} ", vocabulary=vocabulary)
+        numbers: dict[str, int] = {}
+        row: list[int] = []
+        for text in texts:
+            row += [numbers.setdefault(word.lower(), len(numbers)) for word in WORD.findall(text)]
+            row.append(NO_WORD)
+        words = np.array(row, dtype=np.int32)
+        # Los lugares ordenados por palabra: primero todos los de la 0, después los de la 1...
+        places = np.argsort(words, kind="stable")
+        first = np.searchsorted(words[places], np.arange(len(numbers) + 1))
+        return cls(numbers=numbers, words=words, places=places, first=first)
+
+    @property
+    def vocabulary(self) -> AbstractSet[str]:
+        """Todas las palabras distintas del libro."""
+        return self.numbers.keys()
 
     def has(self, words: Sequence[str]) -> bool:
-        """¿Están estas palabras, seguidas y en este orden, en algún lugar del libro?
+        """¿Están estas palabras, seguidas y en este orden, en algún lugar del libro?"""
+        return not words or len(self.places_of(words)) > 0
 
-        Con un espacio a cada lado: así "la manch" no aparece dentro de "la mancha".
-        """
-        return f" {' '.join(word.lower() for word in words)} " in self.joined
+    def places_of(self, words: Sequence[str]) -> np.ndarray:
+        """En qué lugares del libro arrancan estas palabras, seguidas y en este orden."""
+        nowhere = self.places[:0]
+        wanted = [self.numbers.get(word.lower()) for word in words]
+        if None in wanted:
+            return nowhere  # hay una palabra que el libro no usa nunca
+        # La más rara es la que deja menos lugares para revisar.
+        rare = min(range(len(wanted)), key=lambda i: self._count(wanted[i]))
+        starts = self.places[self.first[wanted[rare]] : self.first[wanted[rare] + 1]] - rare
+        starts = starts[(starts >= 0) & (starts + len(wanted) <= len(self.words))]
+        # De la última a la primera: `check` ya sabe que las de antes están, la nueva es la última.
+        for i in reversed(range(len(wanted))):
+            if not len(starts):
+                break
+            starts = starts[self.words[starts + i] == wanted[i]]
+        return starts
+
+    def followed_by(self, starts: np.ndarray, length: int, word: str) -> np.ndarray:
+        """De esos lugares, en cuáles la tira de `length` palabras sigue con `word`."""
+        number = self.numbers.get(word.lower())
+        if number is None:
+            return starts[:0]
+        starts = starts[starts + length < len(self.words)]
+        return starts[self.words[starts + length] == number]
+
+    def _count(self, number: int) -> int:
+        """Cuántas veces está una palabra en el libro."""
+        return int(self.first[number + 1] - self.first[number])
 
 
 @dataclass(frozen=True)
@@ -116,7 +165,8 @@ def check(
     # Para cada palabra, hasta dónde llega la tira más larga que arranca en ella y está en el
     # libro. Si la tira que arranca en la palabra 3 llega hasta la 9, la que arranca en la 4
     # llega por lo menos hasta la 9 también (es un pedazo de la anterior): por eso `end` nunca
-    # vuelve atrás y alcanza con unas 2 búsquedas por palabra.
+    # vuelve atrás y alcanza con una búsqueda por palabra. Para estirar la tira no se busca de
+    # nuevo: se mira, en los lugares donde ya estaba, si la palabra que sigue es la misma.
     pieces: list[Piece] = []
     longest: Piece | None = None
     copied = [False] * n
@@ -124,8 +174,10 @@ def check(
     for i in range(n):
         end = max(end, i)
         before = end
-        while end < n and index.has(words[i : end + 1]):
+        places = index.places_of(words[i : end + 1]) if end < n else ()
+        while len(places):
             end += 1
+            places = index.followed_by(places, end - i, words[end]) if end < n else ()
         if end > i and (longest is None or end - i > longest.words):
             longest = piece(i, end)
         # Una tira nueva (no es la cola de la anterior) y bastante larga: un pedazo copiado.

@@ -40,13 +40,19 @@ def prepare(model_path: Path, books_dir: Path, device: torch.device) -> Writer:
     compararía contra otro texto).
     """
     loaded, text = load_model_and_book(model_path, books_dir)
-    train, _, test = split_stretches(loaded.vocab.encode(text))
+    # El reparto del libro, con los lugares de las letras (0, 1, 2...) en vez de las letras: de cada
+    # tramo alcanza con saber dónde empieza y dónde termina.
+    train, _, test = split_stretches(torch.arange(len(text)))
     loaded.model.to(device)
+
+    def cut(stretch: torch.Tensor) -> str:
+        return text[int(stretch[0]) : int(stretch[-1]) + 1]
+
     return Writer(
         loaded=loaded,
         source=BOOKS[loaded.card["book"]],
-        index=BookIndex.from_texts(loaded.vocab.decode(stretch) for stretch in train),
-        exam=[loaded.vocab.decode(stretch) for stretch in test],
+        index=BookIndex.from_texts(cut(stretch) for stretch in train),
+        exam=[cut(stretch) for stretch in test],
         device=device,
     )
 

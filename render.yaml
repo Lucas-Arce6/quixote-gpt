@@ -1,0 +1,22 @@
+# La API de la demo online en Render (etapa 6): la misma imagen de Docker de la etapa 5.
+#
+# Plan gratis: 512 MB de memoria y una décima de procesador. Se duerme después de 15 minutos sin
+# visitas y tarda cerca de un minuto en despertar (la página avisa y, mientras, muestra la primera
+# visita guardada). La lupa no guarda nada de lo que escriben los visitantes.
+# --allow-origin deja que la página de GitHub Pages le hable a la API.
+services:
+  - type: web
+    name: quixote-gpt
+    runtime: docker
+    plan: free
+    region: virginia  # la más cerca de Argentina de las que ofrece Render
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerCommand: python lens.py --host 0.0.0.0 --port 10000 --no-browser --allow-origin https://lucas-arce6.github.io
+    healthCheckPath: /api/books
+    envVars:
+      # Con una décima de procesador, PyTorch igual arma un hilo por núcleo de la máquina de Render
+      # y se pisan entre ellos: con uno alcanza.
+      - key: OMP_NUM_THREADS
+        value: "1"
+    autoDeploy: true

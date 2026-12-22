@@ -5,8 +5,7 @@ Aprobado por Lucas el 16/12/2026. Plan de cada etapa: `docs/plan-etapa-N.md`.
 Lo que eligió Lucas: la "foto" del proyecto es **la lupa de la próxima letra** (la demo),
 **"aprendiendo a escribir"** es el GIF del README, y el modelo **escribe en los dos idiomas**: el
 mismo libro en inglés y en castellano, dos modelos con el mismo código, con el inglés de fábrica
-en la demo y el GIF, porque apunta a trabajos del exterior. Lo que decidió Claude (Lucas delega lo
-técnico; revisalo): armar el GPT pieza por pieza en PyTorch, el Quijote como libro (la traducción
+en la demo y el GIF. Lo que propuso Claude y Lucas aprobó con este diseño: armar el GPT pieza por pieza en PyTorch, el Quijote como libro (la traducción
 inglesa y el original), letras en vez de pedazos de palabras, que la lupa también escriba ("que
 siga"), cómo se mide, el control de "¿copia el libro?", el tamaño del modelo, que los libros
 limpios viajen con el proyecto, la página en inglés y castellano, la dirección visual, las etapas
@@ -25,9 +24,8 @@ historia para afuera: **la misma novela, la misma red, dos idiomas**. Dos objeti
 2. Que quede como ejemplo real para empleadores: un transformer escrito desde cero (no sacado de
    una librería), entrenado en GPU con fp16, una app con FastAPI y Docker, y un repo con un PR
    revisado por etapa. Y una respuesta con demo propia a la pregunta típica de entrevista:
-   "¿cómo funciona un LLM?". Pensado para trabajos del exterior: todo lo que lee un empleador
-   (README, código, PRs, la demo y el post) va en inglés, el modelo de fábrica escribe en inglés
-   para que lo pueda juzgar cualquiera, y el de castellano muestra que Lucas es bilingüe.
+   "¿cómo funciona un LLM?". El README, los PRs, la demo y el post van en inglés, y el modelo de
+   fábrica escribe en inglés, para que lo pueda juzgar cualquiera.
 
 **La foto del proyecto (elegida por Lucas): la lupa de la próxima letra.** Escribís el comienzo de
 una frase y la página muestra:
@@ -172,9 +170,9 @@ La temperatura decide cuán arriesgado es el sorteo.
 
 | Enfoque | A favor | En contra |
 |---|---|---|
-| Solo en castellano, todo lo demás en inglés | Diferente a los tutoriales | Un empleador de afuera no puede juzgar lo que escribe |
-| Solo en inglés | Cualquiera lo lee y lo juzga | Pierde lo bilingüe |
-| **Los dos: el mismo libro en inglés y en castellano, el inglés de fábrica** (elegido) | "La misma novela, la misma red, dos idiomas"; el de afuera juzga el inglés y se ve que Lucas es bilingüe | Dos entrenamientos (otros 11 minutos) y algunos tests más |
+| Solo en castellano, todo lo demás en inglés | Diferente a los tutoriales | Quien no lee castellano no puede juzgar lo que escribe |
+| Solo en inglés | Cualquiera lo lee y lo juzga | Pierde el original de Cervantes |
+| **Los dos: el mismo libro en inglés y en castellano, el inglés de fábrica** (elegido) | "La misma novela, la misma red, dos idiomas"; cualquiera juzga el inglés y queda el original | Dos entrenamientos (otros 11 minutos) y algunos tests más |
 
 **4. Qué libro** (decisión de Claude)
 

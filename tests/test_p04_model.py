@@ -10,7 +10,7 @@ import torch.nn.functional as F
 from minigpt.bigram import CountedBigram
 from minigpt.config import GPTConfig, TrainConfig
 from minigpt.metrics import evaluate
-from minigpt.model import GPT, MultiHeadAttention, causal_attention, count_parameters
+from minigpt.model import GPT, Memory, MultiHeadAttention, causal_attention, count_parameters
 from minigpt.sampling import generate
 from minigpt.text import Vocab, split_three
 from minigpt.training import train
@@ -188,3 +188,38 @@ def test_generate_with_gpt():
     )
     assert written.shape == (20,)
     assert int(written.min()) >= 0 and int(written.max()) < VOCAB
+
+
+# --- Los apuntes (KV cache) ------------------------------------------------------------------
+
+
+def test_with_notes_it_bets_the_same():
+    """Leer de a una letra con apuntes da lo mismo que releer toda la página cada vez."""
+    model = newborn()
+    idx = pieces(batch=2, length=TOY.block_size)
+    memory = Memory(TOY)
+    for end in range(1, TOY.block_size + 1):
+        fresh, fresh_maps = model(idx[:, end - 1 : end], return_attention=True, memory=memory)
+        full, full_maps = model(idx[:, :end], return_attention=True)
+        assert memory.length == end
+        assert torch.allclose(fresh[:, -1], full[:, -1], atol=1e-5)
+        assert fresh_maps.shape == (2, TOY.n_layer, TOY.n_head, 1, end)  # la nueva mira a todas
+        assert torch.allclose(fresh_maps[..., -1, :], full_maps[..., -1, :], atol=1e-5)
+
+
+def test_several_new_letters_at_once_do_not_see_each_other_ahead():
+    """De a varias (la primera lectura, por ejemplo): tampoco entre las nuevas se mira el futuro."""
+    model = newborn()
+    idx = pieces(batch=1, length=12)
+    memory = Memory(TOY)
+    first = model(idx[:, :5], memory=memory)
+    second = model(idx[:, 5:], memory=memory)
+    assert torch.allclose(torch.cat([first, second], dim=1), model(idx), atol=1e-5)
+
+
+def test_notes_have_the_same_limit_as_the_memory():
+    model = newborn()
+    memory = Memory(TOY)
+    model(pieces(batch=1, length=TOY.block_size), memory=memory)
+    with pytest.raises(ValueError, match="block_size"):
+        model(pieces(batch=1, length=1), memory=memory)

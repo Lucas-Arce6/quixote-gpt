@@ -15,6 +15,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PIP_ROOT_USER_ACTION=ignore
 
+# Cada pedido corre en un hilo, y Linux le arma a cada hilo su propio depósito de memoria, que casi
+# no devuelve: con ocho visitas la caja llegaba a 468 MB, y el servidor gratis la corta en 512. Con
+# dos depósitos para todos, 370.
+ENV MALLOC_ARENA_MAX=2
+
 WORKDIR /app
 
 # Primero solo las librerías: Docker arma la imagen por capas y reusa las que no cambiaron. Si

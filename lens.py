@@ -12,6 +12,10 @@ La app queda en http://127.0.0.1:8000 (solo en esta compu). Para cortarla: Ctrl+
 
 Carga los dos modelos de `models/` (el inglés es el que abre la página). `--model` suma otro: si
 es de un libro que ya estaba, lo reemplaza.
+
+Etapa 6, la demo online: la página vive en GitHub Pages y le habla a esta API, que corre en Render
+(ver render.yaml). Ahí arranca con `--allow-origin`, la dirección de la página: el navegador solo
+deja que una página le hable a una API de otro sitio si la API dice que esa página puede.
 """
 
 import argparse
@@ -30,6 +34,7 @@ from minigpt.books import BOOKS_DIR, QUIXOTES
 from minigpt.config import LensConfig, with_overrides
 from minigpt.device import pick_device
 from minigpt.lens import Lens
+from minigpt.origin import check_origin
 from minigpt.writer import prepare
 
 MODELS_DIR = Path(__file__).resolve().parent / "models"
@@ -52,6 +57,11 @@ def check_port_is_free(port: int, host: str = HOST) -> None:
                 f"el puerto {port} está ocupado: ¿la app ya está abierta en otra terminal? "
                 f"Cerrala (Ctrl+C) o usá otro puerto, por ejemplo --port {port + 1}"
             ) from None
+
+
+def factory_models(models_dir: Path = MODELS_DIR) -> list[Path]:
+    """Los dos modelos que vienen con el proyecto, el inglés primero."""
+    return [models_dir / f"{key}.pt" for key in QUIXOTES]
 
 
 def load_shelves(
@@ -92,6 +102,13 @@ def main(argv: list[str] | None = None) -> None:
         default=HOST,
         help="dónde escuchar: 127.0.0.1 = solo esta compu (adentro de Docker hace falta 0.0.0.0)",
     )
+    parser.add_argument(
+        "--allow-origin",
+        action="append",
+        default=[],
+        metavar="URL",
+        help="una página de otro sitio que puede usar la API, por ejemplo https://usuario.github.io",
+    )
     parser.add_argument("--no-browser", action="store_true", help="no abrir el navegador")
     parser.add_argument("--books-dir", type=Path, default=BOOKS_DIR)
     parser.add_argument("--models-dir", type=Path, default=MODELS_DIR)
@@ -100,10 +117,11 @@ def main(argv: list[str] | None = None) -> None:
     try:
         cfg = with_overrides(LensConfig(), args.set)
         device = pick_device(cfg.device)
+        origins = [check_origin(origin) for origin in args.allow_origin]
         check_port_is_free(args.port, args.host)  # antes de cargar los modelos, que tarda
-        paths = [args.models_dir / f"{key}.pt" for key in QUIXOTES] + args.model
+        paths = factory_models(args.models_dir) + args.model
         shelves = load_shelves(paths, args.books_dir, cfg, device)
-        app = create_app(shelves, cfg)
+        app = create_app(shelves, cfg, allow_origins=origins)
     except FileNotFoundError as error:
         raise SystemExit(f"\nFalta un archivo: {error}") from None
     except (ValueError, RuntimeError) as error:  # ModelFileError también es un ValueError
@@ -115,6 +133,8 @@ def main(argv: list[str] | None = None) -> None:
         card = shelf.lens.writer.loaded.card
         per_100 = (card.get("val") or {}).get("per_100", "?")
         print(f"  {shelf.lens.writer.source.title}: adivina {per_100} de cada 100 letras")
+    for origin in origins:
+        print(f"La página de {origin} puede usar la API")
     url = f"http://127.0.0.1:{args.port}"
     print(f"\nAbrí {url}. Para cortar: Ctrl+C\n", flush=True)
     if not args.no_browser:

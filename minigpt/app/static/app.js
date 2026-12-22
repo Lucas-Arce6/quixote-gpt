@@ -27,6 +27,7 @@ const LANG_KEY = "quixote-gpt-lang";
 // Dónde está la API: vacío, en el mismo lugar que la página.
 const API = document.querySelector('meta[name="quixote-gpt-api"]').content;
 const REMOTE = API !== "";
+const BUSY_RETRY_MS = 1000; // si está ocupado, cuánto se espera antes de probar una vez más
 const WAKE_NOTICE_MS = 2500; // si tarda más que esto en contestar, se avisa que está despertando
 const WAKE_RETRY_MS = 5000; // cada cuánto se le vuelve a golpear la puerta
 const WAKE_ATTEMPT_MS = 20000; // cuánto se espera cada golpe
@@ -773,6 +774,9 @@ async function write(left) {
   state.job = job;
   state.copy = null;
   drawAll();
+  // Al cambiar una perilla se corta un pedido y se manda otro: el lugar que dejó el primero puede
+  // tardar una letra en liberarse. Por eso el primer "ocupado" se prueba de nuevo.
+  let retried = false;
   while (left > 0 && state.job === job) {
     job.controller = new AbortController();
     job.changed = false;
@@ -789,6 +793,7 @@ async function write(left) {
       if (unknown.length) break;
       for await (const step of linesOf(response)) {
         if (state.job !== job || job.changed) break;
+        retried = false;
         showStep(step);
         came++;
         left--;
@@ -800,6 +805,11 @@ async function write(left) {
       }
     } catch (error) {
       if (state.job !== job) return; // lo frenaron: cortar el pedido es lo que se buscaba
+      if (error.status === 429 && !retried) {
+        retried = true;
+        await pause(BUSY_RETRY_MS);
+        continue;
+      }
       if (!job.changed) {
         noteProblem(error);
         break;

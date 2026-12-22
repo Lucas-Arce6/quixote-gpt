@@ -219,8 +219,13 @@ def test_the_model_stops_when_the_page_hangs_up():
         seen = len(thoughts)
         time.sleep(0.3)
         assert len(thoughts) == seen < 200
-        # Y deja su lugar a otro.
-        again = httpx.post(f"http://127.0.0.1:{port}/api/write", json={**body, "letters": 1})
+        # Y deja su lugar a otro (en una compu lenta, un poco después).
+        limit = time.monotonic() + 5
+        while True:
+            again = httpx.post(f"http://127.0.0.1:{port}/api/write", json={**body, "letters": 1})
+            if again.status_code == 200 or time.monotonic() > limit:
+                break
+            time.sleep(0.05)
         assert again.status_code == 200
     finally:
         server.should_exit = True

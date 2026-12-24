@@ -4,6 +4,7 @@ como lo arranca Render, la primera visita guardada y la página armada con build
 Con modelos y libros de mentira (los de test_p04_write.py): no cargan los modelos de verdad.
 """
 
+import importlib.util
 import json
 import re
 import shlex
@@ -13,7 +14,6 @@ import pytest
 from fastapi.testclient import TestClient
 from test_p04_write import books_dir, models_dir, save_toy  # noqa: F401 (fixtures)
 
-import build_page
 import lens as program
 from minigpt.app.main import STATIC
 from minigpt.config import LensConfig
@@ -22,6 +22,21 @@ from minigpt.origin import check_origin
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = "https://lucas-arce6.github.io"
 RENDER = "https://quixote-gpt.onrender.com"
+
+
+def _load_build_page():
+    """build_page.py de este proyecto, cargado por su ruta y con un nombre propio.
+
+    En el taller hay otro proyecto con un build_page.py: corriendo todos los tests juntos,
+    `import build_page` agarraría el que pytest haya cargado primero.
+    """
+    spec = importlib.util.spec_from_file_location("p04_build_page", ROOT / "build_page.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+build_page = _load_build_page()
 
 
 @pytest.fixture

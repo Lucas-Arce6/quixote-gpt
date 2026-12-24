@@ -4,6 +4,15 @@
 at a time. Type the start of a sentence and see which letters it expects next, how sure it is, and
 where it looked.**
 
+By **Lucas Arce** · [LinkedIn](https://www.linkedin.com/in/arce-lucas) · [Live demo](https://lucas-arce6.github.io/quixote-gpt/) · [Resumen en español](#resumen-en-español)
+
+- **It guesses 67 of every 100 letters** on pages it never saw; a model that only looks at the last
+  letter gets 30. 10.8 million parameters, 14 minutes of training on an RTX 2060.
+- **It writes instead of reciting:** 32 of every 100 words it writes are in runs of 4 or more copied
+  from the book, against 27 for real passages of the novel.
+- **It runs on a free server with a tenth of a CPU,** at about 22 letters per second, after a KV cache
+  made it eight times faster.
+
 ![The lens: someone types "gate" and the bets for the next letter change with each key. Then the model keeps writing on its own, letter by letter, while blue highlights show where it is looking, and at the end the pieces that are in the novel word for word get underlined](docs/media/the-lens.gif)
 
 *Every letter is a draw: on the right, the model's bets; in blue, the letters it looked at before
@@ -16,8 +25,6 @@ example).
 
 PyTorch on a GPU (RTX 2060, fp16 mixed precision) · FastAPI with streaming · Docker · GitHub
 Actions · plain JavaScript.
-
-*[Resumen en español más abajo](#resumen-en-español).*
 
 ## What it does
 
@@ -70,8 +77,8 @@ notes).
 ### Eight times faster on a tenth of a CPU
 
 The free server has 0.1 CPU and 512 MB of memory. I measured the app inside Docker with those same
-limits, on my desktop, before publishing it (the real server may be slower), and it was not usable: 2 letters per second. The model was reading the
-whole page again for every new letter. Keeping its notes between letters (a **KV cache**, what
+limits, on my desktop, before publishing it, and it was not usable: 2 letters per second. The model
+was reading the whole page again for every new letter. Keeping its notes between letters (a **KV cache**, what
 production LLMs do) and replacing the search through the book with an inverted index fixed it without
 touching the model:
 
@@ -81,6 +88,9 @@ touching the model:
 | Bets for a text of 256 letters | 0.70 s | 0.10 s |
 | Writing | 2.2 letters/s | 18.6 letters/s |
 | Writing, once its memory is full | 1.4 letters/s | 18.9 letters/s |
+
+The real server, measured after publishing it, came close: about 22 letters per second, and 42 seconds
+to wake up after 19 minutes without visitors.
 
 While the text fits in its memory (256 letters) it writes the same letters as before: 10 of 10 texts
 per language, compared with the version without notes. Past that point the speed has a price: it
@@ -105,7 +115,7 @@ it levels off at 378 MB.
 | Decision | Why |
 |---|---|
 | Letters, not words or tokens | The vocabulary fits on screen (86 letters), so the lens can show every bet, and there is no tokenizer to explain |
-| The transformer is written by hand: attention, blocks, KV cache | The point was to understand each piece. The size and the training recipe are the ones of the character-level "baby GPT" in [nanoGPT](https://github.com/karpathy/nanoGPT); the code is not |
+| The transformer is written from scratch, attention, blocks and KV cache included | The point was to understand each piece. The size and the training recipe are the ones of the character-level "baby GPT" in [nanoGPT](https://github.com/karpathy/nanoGPT); the code is not |
 | The best step on validation text is the one that is kept (3,000 of 5,000) | From there on the model starts memorizing the novel, and the curve shows it |
 | When the text is longer than its memory (256 letters), it forgets 128 at once | Dropping one letter at a time would invalidate the KV cache on every step. With 64 letters it already guesses as well as with 256 |
 | The API streams one line of JSON per letter | You watch it write, and closing the connection stops the work |
@@ -183,6 +193,16 @@ The code comments and docstrings are in Spanish, my language; names are in Engli
 - Accuracy can hide memorizing: the model that recites guesses as many unseen letters as it did
   at its best moment (54 against 53 of 100), while its loss more than doubles. It is wrong with
   total confidence.
+
+## Author
+
+Lucas Arce, from Argentina. [LinkedIn](https://www.linkedin.com/in/arce-lucas) · [GitHub](https://github.com/Lucas-Arce6)
+
+My other projects:
+
+- [neuroevolution-cars](https://github.com/Lucas-Arce6/neuroevolution-cars): 200 cars learn to drive with a genetic algorithm, in plain NumPy
+- [digit-lens](https://github.com/Lucas-Arce6/digit-lens): draw a digit and see what a convolutional network sees (PyTorch, FastAPI, SQL)
+- [rl-vs-evolution-cars](https://github.com/Lucas-Arce6/rl-vs-evolution-cars): the same car trained by evolution and by reinforcement learning (PPO)
 
 ## Resumen en español
 

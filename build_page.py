@@ -48,7 +48,7 @@ EMPTY_API = '<meta name="quixote-gpt-api" content="">'
 TITLE = "quixote-gpt: which letter comes next?"
 SUMMARY = (
     "A small GPT written from scratch that learned to write from Don Quixote. "
-    "See its bets for the next letter and where it looked."
+    "See its bets for the next letter and where it looked. By Lucas Arce."
 )
 
 

@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>quixote-gpt</title>
-  <meta name="description" content="Write the start of a sentence and see which letter a small GPT trained on Don Quixote expects next, and where it looked.">
+  <meta name="description" content="Write the start of a sentence and see which letter a small GPT trained on Don Quixote expects next, and where it looked. By Lucas Arce.">
+  <meta name="author" content="Lucas Arce">
   <!-- Dónde está la API. Vacío: en el mismo lugar que la página (lens.py). build_page.py la
        completa para la demo online, donde la página y la API viven en sitios distintos. -->
   <meta name="quixote-gpt-api" content="">
@@ -29,6 +30,11 @@
       <div class="intro">
         <h1 data-i18n="title">Which letter comes next?</h1>
         <p class="lead" data-i18n="lead"></p>
+        <p class="byline">
+          <span>Lucas Arce</span>
+          <a href="https://github.com/Lucas-Arce6/quixote-gpt" data-i18n="code">Code on GitHub</a>
+          <a href="https://www.linkedin.com/in/arce-lucas">LinkedIn</a>
+        </p>
       </div>
       <fieldset class="books" id="books">
         <legend data-i18n="bookLegend">The novel it learned from</legend>
@@ -111,6 +117,10 @@
           <p id="about-scale"></p>
           <p data-i18n="aboutSource"></p>
           <p><a href="https://github.com/Lucas-Arce6/quixote-gpt" data-i18n="aboutCode">The code and the measurements, on GitHub</a></p>
+          <p class="projects"><span data-i18n="otherProjects">My other projects:</span>
+            <a href="https://lucas-arce6.github.io/neuroevolution-cars/">neuroevolution-cars</a>,
+            <a href="https://lucas-arce6.github.io/digit-lens/">digit-lens</a>,
+            <a href="https://lucas-arce6.github.io/rl-vs-evolution-cars/">rl-vs-evolution-cars</a>.</p>
         </div>
       </section>
     </main>

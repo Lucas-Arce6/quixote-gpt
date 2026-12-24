@@ -119,6 +119,8 @@ const TEXTS = {
       "It learned from John Ormsby's English translation (1885) and, in a separate model, from " +
       "Cervantes' original. Both texts come from Project Gutenberg.",
     aboutCode: "The code and the measurements, on GitHub",
+    code: "Code on GitHub",
+    otherProjects: "My other projects:",
   },
   es: {
     langGroup: "Idioma de la página",
@@ -201,6 +203,8 @@ const TEXTS = {
       "Aprendió con el original de Cervantes y, en otro modelo aparte, con la traducción inglesa " +
       "de John Ormsby (1885). Los dos textos salen de Project Gutenberg.",
     aboutCode: "El código y las mediciones, en GitHub",
+    code: "El código en GitHub",
+    otherProjects: "Mis otros proyectos:",
   },
 };
 

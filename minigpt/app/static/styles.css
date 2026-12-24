@@ -94,6 +94,9 @@ h1 {
 h2 { margin: 0 0 8px; font-size: 24px; font-weight: 400; line-height: 1.25; }
 p { margin: 0 0 12px; }
 .lead { margin: 0; max-width: 62ch; text-wrap: pretty; }
+.byline { display: flex; flex-wrap: wrap; gap: 2px 20px; margin: 10px 0 0; }
+.projects a { white-space: nowrap; } /* no se parten en el guion */
+.byline a, .about a { color: var(--lapis-ink); text-underline-offset: 3px; }
 
 fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 legend { padding: 0; }

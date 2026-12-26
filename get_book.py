@@ -1,9 +1,9 @@
 """Baja los libros de Gutenberg, los limpia y los guarda en `books/`.
 
-    python proyectos/p04_minigpt/get_book.py                     # los dos Quijotes
-    python proyectos/p04_minigpt/get_book.py --book quijote-es   # uno solo
-    python proyectos/p04_minigpt/get_book.py --book fierro       # La Ida y La Vuelta, juntas
-    python proyectos/p04_minigpt/get_book.py --book quijote-es --from-file bajado.txt
+    python get_book.py                     # los dos Quijotes
+    python get_book.py --book quijote-es   # uno solo
+    python get_book.py --book fierro       # La Ida y La Vuelta, juntas
+    python get_book.py --book quijote-es --from-file bajado.txt
 
 Si un libro ya está, no lo vuelve a bajar (con --force lo reemplaza). Si no hay internet, se puede
 bajar a mano desde el navegador y pasarlo con --from-file.

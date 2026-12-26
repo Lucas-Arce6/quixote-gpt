@@ -1,9 +1,9 @@
 """Entrenar el GPT de fábrica en la GPU, con fp16, y mirarlo aprender a escribir.
 
-    python proyectos/p04_minigpt/train_gpt.py                       # los dos Quijotes (~25 min)
-    python proyectos/p04_minigpt/train_gpt.py --book quijote-es     # uno solo (~12 min)
-    python proyectos/p04_minigpt/train_gpt.py --book fierro         # el que se aprende de memoria
-    python proyectos/p04_minigpt/train_gpt.py --set dropout=0 precision=fp32 block_size=64
+    python train_gpt.py                       # los dos Quijotes (~25 min)
+    python train_gpt.py --book quijote-es     # uno solo (~12 min)
+    python train_gpt.py --book fierro         # el que se aprende de memoria
+    python train_gpt.py --set dropout=0 precision=fp32 block_size=64
 
 Para cada libro: las varas de la etapa 1, el GPT de fábrica (`GPTConfig()`: 10,8 millones de
 números) y la receta del "baby GPT" de nanoGPT (`FACTORY_TRAINING`). Mientras entrena muestra en
@@ -14,7 +14,7 @@ modelo: queda el mejor, no el último.
 Deja en `runs/p04/fabrica/` la curva (`curvas.png`), un resumen (`resumen.md`) y, por libro, su
 ficha (`<libro>-ficha.json`) y sus muestras (`<libro>-muestras.json`, para el GIF y la lupa). El
 modelo va a `checkpoints/p04/<libro>.pt`. Con `--models-dir` deja además una copia en fp16 para
-la app (los modelos definitivos van a `proyectos/p04_minigpt/models/`).
+la app (los modelos definitivos van a `models/`).
 """
 
 import argparse

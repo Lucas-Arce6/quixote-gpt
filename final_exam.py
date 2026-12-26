@@ -1,7 +1,7 @@
 """El examen final: la nota honesta de los modelos, en la pila que nadie miró.
 
-    python proyectos/p04_minigpt/final_exam.py                    # los dos Quijotes
-    python proyectos/p04_minigpt/final_exam.py --book quijote-es
+    python final_exam.py                    # los dos Quijotes
+    python final_exam.py --book quijote-es
 
 Desde la etapa 1 el libro está repartido en tres pilas: el estudio (con el que aprende), el
 simulacro (con el que se eligió el mejor momento del entrenamiento) y el examen. La nota del

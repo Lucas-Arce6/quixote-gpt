@@ -1,8 +1,8 @@
 """El bigrama de punta a punta: contar contra aprender, medido con la vara.
 
-    python proyectos/p04_minigpt/bigram_demo.py                      # los dos Quijotes
-    python proyectos/p04_minigpt/bigram_demo.py --book quijote-es    # uno solo
-    python proyectos/p04_minigpt/bigram_demo.py --set lr=0.02 --set smoothing=0.1
+    python bigram_demo.py                      # los dos Quijotes
+    python bigram_demo.py --book quijote-es    # uno solo
+    python bigram_demo.py --set lr=0.02 --set smoothing=0.1
 
 Para cada libro: lo pasa a números, lo reparte en tres pilas, arma los modelos que cuentan (la
 letra más común y el bigrama contado), entrena el bigrama que aprende y los mide a todos en el

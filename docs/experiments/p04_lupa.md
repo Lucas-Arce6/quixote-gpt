@@ -1,7 +1,7 @@
 # P4 etapa 5: la lupa (apuestas, atención, memoria y velocidad)
 
-Fecha: 2026-12-18. Pieza: `proyectos/p04_minigpt/minigpt/lens.py` (GPU RTX 2060). Modelos: los de
-`proyectos/p04_minigpt/models/` (paso 3.000). Frases: "The knight raised his lance against the g" y
+Fecha: 2026-12-18. Pieza: `minigpt/lens.py` (GPU RTX 2060). Modelos: los de
+`models/` (paso 3.000). Frases: "The knight raised his lance against the g" y
 "El caballero levantó la lanza contra el g" (no están en el libro).
 
 ## La temperatura, en las barras

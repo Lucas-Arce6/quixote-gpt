@@ -157,7 +157,7 @@ el 1.000. Es la imagen de la etapa: primero aprende lo que se aprende mirando un
   un `--layer` que no existe terminan con un mensaje en castellano, sin la pila de errores.
 
 ## Perillas para tocar
-Medido en tu compu con el Quijote en castellano (detalle en `experimentos/p04_atencion.md`).
+Medido en tu compu con el Quijote en castellano (detalle en `docs/experiments/p04_atencion.md`).
 Usá el botón "Mini-GPT: la atención con perillas (--set)" y escribí lo de cada fila.
 
 | Qué escribir | Qué tocás | Qué pasa |

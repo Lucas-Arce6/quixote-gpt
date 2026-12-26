@@ -126,7 +126,7 @@ nunca vio**.
 
 La misma frase ("El caballero se volvió a su escudero y dijo"), 5 textos de 600 letras por fila
 (semillas 0 a 4). La última fila es la vara: 20 pasajes de verdad del libro que el modelo nunca
-vio. El detalle, con un ejemplo por fila, en `experimentos/p04_escribir.md`.
+vio. El detalle, con un ejemplo por fila, en `docs/experiments/p04_escribir.md`.
 
 | Temperatura | Se repite | Copiado | El más largo (máx.) | Inventa | Lectura | Cómo arranca |
 |---|---:|---:|---:|---:|---|---|

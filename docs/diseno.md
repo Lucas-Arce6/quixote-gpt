@@ -21,9 +21,9 @@ historia para afuera: **la misma novela, la misma red, dos idiomas**. Dos objeti
    matemática: letras a números, adivinar la próxima, la atención (mirar para atrás), el bloque,
    el entrenamiento y la temperatura (el sorteo). Y qué tocar si "el error no baja", "se aprende
    el libro de memoria" o "escribe siempre lo mismo".
-2. Que quede como ejemplo real para empleadores: un transformer escrito desde cero (no sacado de
+2. Que quede terminado y a la vista: un transformer escrito desde cero (no sacado de
    una librería), entrenado en GPU con fp16, una app con FastAPI y Docker, y un repo con un PR
-   revisado por etapa. Y una respuesta con demo propia a la pregunta típica de entrevista:
+   revisado por etapa. Y una respuesta con demo propia a la pregunta
    "¿cómo funciona un LLM?". El README, los PRs, la demo y el post van en inglés, y el modelo de
    fábrica escribe en inglés, para que lo pueda juzgar cualquiera.
 
@@ -78,8 +78,8 @@ La temperatura decide cuán arriesgado es el sorteo.
 - Un ChatGPT: no responde preguntas, no sigue instrucciones y no sabe nada fuera del Quijote.
   Inventa texto con el estilo del libro.
 - Hugging Face (es el Proyecto 5) ni entrenar en Colab.
-- Pedazos de palabras (el *tokenizer* BPE de GPT-2 y ChatGPT): se explica en el tour y en la guía
-  de entrevista, no se construye.
+- Pedazos de palabras (el *tokenizer* BPE de GPT-2 y ChatGPT): se explica en el tour, no se
+  construye.
 - Otros libros, salvo el Martín Fierro como perilla (ver Etapa 3).
 - Un modelo que mezcle los dos idiomas: son dos modelos separados, cada uno con su libro y su
   vocabulario, entrenados con el mismo código y las mismas perillas.
@@ -123,14 +123,14 @@ La temperatura decide cuán arriesgado es el sorteo.
   del libro va en la ficha de cada modelo entrenado. **Aprobar este diseño es el OK para
   bajarlos.** El Martín Fierro (#14765 y #15066) se baja igual, recién en la etapa 3. El README
   dice de dónde salió cada texto. Los tests usan un texto chico propio.
-- **La carpeta `proyectos/p04_minigpt/` es autocontenida**, con su paquete `minigpt/`. Los
+- **La carpeta `quixote-gpt/` es autocontenida**, con su paquete `minigpt/`. Los
   programas tienen nombre propio: `train.py` y `serve.py` ya los usan el P1 y el P2, y pytest se
   confunde (ver Estructura).
 - Perillas en dataclasses: `GPTConfig` (la forma del modelo) y `TrainConfig` (el entrenamiento),
   con `--set nombre=valor` como en el P1 y el P3. Semillas fijas. En los tests (CPU) la misma
   semilla da exactamente lo mismo; en la GPU da casi lo mismo, porque algunas cuentas de la GPU
   no salen idénticas hasta el último decimal (se aclara en el tour).
-- Checkpoints en `checkpoints/p04/`, corridas en `runs/p04/`, resúmenes en `experimentos/p04_*.md`.
+- Checkpoints en `checkpoints/p04/`, corridas en `runs/p04/`, resúmenes en `docs/experiments/p04_*.md`.
 - **Los dos modelos de la app van en el repo** solo cuando son los definitivos (fin de la etapa
   3), en fp16 (unos 22 MB cada uno con 10 millones de números), como el `cnn.pt` del P2. Si
   quedan más grandes o hay que reentrenarlos varias veces, van como archivos adjuntos de un
@@ -186,7 +186,7 @@ La temperatura decide cuán arriesgado es el sorteo.
 
 | Enfoque | A favor | En contra |
 |---|---|---|
-| **En el servidor (FastAPI), como el P2** (elegido para la app local y Docker) | Un solo código del modelo, en Python; es lo que piden los avisos | La demo online gratis (Render, 0,1 de procesador) puede quedar lenta: se mide en la etapa 6 |
+| **En el servidor (FastAPI), como el P2** (elegido para la app local y Docker) | Un solo código del modelo, en Python | La demo online gratis (Render, 0,1 de procesador) puede quedar lenta: se mide en la etapa 6 |
 | En el navegador | Demo instantánea y gratis para siempre | El modelo escrito otra vez en JavaScript, o una librería nueva |
 
 ## Cómo funciona (decidido)
@@ -278,14 +278,13 @@ La temperatura decide cuán arriesgado es el sorteo.
 5. **La lupa: app con FastAPI y Docker:** la página (lupa, "que siga" y "aprendiendo a escribir"),
    tests de la API y la imagen de Docker.
 6. **Publicarlo:** repo público, README en inglés con resumen en español, GIF de "aprendiendo a
-   escribir" en inglés (y uno de la lupa), demo online, post de LinkedIn y práctica de entrevista. Nada
-   público sin el OK de Lucas.
+   escribir" en inglés (y uno de la lupa) y demo online. Nada público sin el OK de Lucas.
 
 Como en el P3, el diseño y la etapa 1 van en el mismo hilo; desde la etapa 2, un hilo por etapa.
 
 ## Estructura
 ```
-proyectos/p04_minigpt/
+quixote-gpt/
   minigpt/          text.py, metrics.py, bigram.py, model.py, training.py, sampling.py,
                     copycheck.py, storage.py y app/ (FastAPI y la página)
   books/            quixote_en.txt y quijote_es.txt limpios (y el Martín Fierro, para la perilla)

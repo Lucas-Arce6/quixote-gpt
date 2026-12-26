@@ -98,7 +98,7 @@ modelo que recita y ver que el control lo detecta.
 
 ### Task 6: correrlo de verdad, perillas y tour
 - [x] `write.py` y `--sweep` con los dos libros, el examen, el Fierro que recita. Resumen en
-  `experimentos/p04_escribir.md`, tour en `docs/tour-etapa-4.md`.
+  `docs/experiments/p04_escribir.md`, tour en `docs/tour-etapa-4.md`.
 - [x] `ruff`, tests del P4 y del taller. **Commit:** "P4 etapa 4: verificación, perillas y tour".
 
 ### Task 7: el PR de la etapa en `quixote-gpt`

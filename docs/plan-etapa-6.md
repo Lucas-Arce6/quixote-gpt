@@ -5,8 +5,8 @@
 
 **Objetivo:** dejar el proyecto listo para mostrar: la lupa online (el inglés de fábrica), un README
 en inglés con resumen en español, el GIF "aprendiendo a escribir" y uno de la lupa, los tests en
-GitHub Actions y el PR de la etapa en `quixote-gpt`. Hacer público el repo, prender la demo y
-publicar el post, **solo con el OK de Lucas**.
+GitHub Actions y el PR de la etapa en `quixote-gpt`. Hacer público el repo y prender la
+demo, **solo con el OK de Lucas**.
 
 **Arquitectura:** la de digit-lens (P2). La página vive en GitHub Pages (gratis, abre al instante) y
 la API en Render (gratis, se duerme a los 15 minutos sin visitas). `build_page.py` arma la página y
@@ -64,5 +64,5 @@ La imagen se armó de cero (sin nada guardado de antes) en 1 min 43 s.
 - [x] **Task 6:** los GIF ("aprendiendo a escribir" y la lupa) y la captura.
 - [x] **Task 7:** README en inglés con resumen en español.
 - [x] **Task 8:** CI (`tests.yml`, `page.yml`, `requirements-ci.txt`).
-- [x] **Task 9:** revisión (agente `revisor` y code-review), tour, perillas, guía de entrevista,
-  borrador del post y PR. Después, con el OK de Lucas: repo público, Render y Pages.
+- [x] **Task 9:** revisión (agente `revisor` y code-review), tour, perillas
+  y PR. Después, con el OK de Lucas: repo público, Render y Pages.

@@ -1,12 +1,11 @@
 """La lupa: levanta la app y abre el navegador para ver qué letra cree el modelo que sigue.
 
-Correr desde la carpeta neural_networks, con el .venv activado (o con el botón "Mini-GPT: la
-lupa" de VS Code):
+Correr desde la carpeta del repo, con el .venv activado:
 
-    python proyectos/p04_minigpt/lens.py
-    python proyectos/p04_minigpt/lens.py --set temperature=1.5 shown=12    # otras perillas
-    python proyectos/p04_minigpt/lens.py --set device=cpu                  # sin la GPU
-    python proyectos/p04_minigpt/lens.py --model checkpoints/p04/fierro-ultimo/fierro.pt
+    python lens.py
+    python lens.py --set temperature=1.5 shown=12    # otras perillas
+    python lens.py --set device=cpu                  # sin la GPU
+    python lens.py --model checkpoints/p04/fierro-ultimo/fierro.pt
 
 La app queda en http://127.0.0.1:8000 (solo en esta compu). Para cortarla: Ctrl+C.
 

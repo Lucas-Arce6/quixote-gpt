@@ -101,7 +101,7 @@ adivinar la próxima letra.
 
 **Velocidad:** 240 letras con toda la lupa tardan 2 segundos en la GPU y 5 en la CPU.
 
-El detalle, en `experimentos/p04_lupa.md`.
+El detalle, en `docs/experiments/p04_lupa.md`.
 
 ## Para que pruebes vos
 

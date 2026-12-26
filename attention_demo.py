@@ -1,9 +1,9 @@
 """El mini-GPT de punta a punta: entrenarlo un par de minutos y ver a dónde mira.
 
-    python proyectos/p04_minigpt/attention_demo.py                       # los dos Quijotes
-    python proyectos/p04_minigpt/attention_demo.py --book quijote-es     # uno solo
-    python proyectos/p04_minigpt/attention_demo.py --phrase "Sancho comió pan" --layer 2
-    python proyectos/p04_minigpt/attention_demo.py --set n_layer=6 n_head=6 n_embd=384 steps=500
+    python attention_demo.py                       # los dos Quijotes
+    python attention_demo.py --book quijote-es     # uno solo
+    python attention_demo.py --phrase "Sancho comió pan" --layer 2
+    python attention_demo.py --set n_layer=6 n_head=6 n_embd=384 steps=500
 
 Para cada libro: lo pasa a números y lo reparte en tres pilas, mide las varas de la etapa 1 (al
 azar, la letra más común y el bigrama contado), arma un mini-GPT de bolsillo (`DEMO_GPT`) y mira

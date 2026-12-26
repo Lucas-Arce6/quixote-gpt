@@ -1,6 +1,6 @@
 # P4 etapa 2: el mini-GPT en un par de minutos y sus perillas
 
-Fecha: 2026-12-16. Script: `proyectos/p04_minigpt/attention_demo.py` (GPU RTX 2060, fp32, semilla
+Fecha: 2026-12-16. Script: `attention_demo.py` (GPU RTX 2060, fp32, semilla
 0). De fábrica en la demo: GPT de bolsillo (4 bloques, 4 cabezas, 256 de ancho, 256 letras de
 memoria, dropout 0,2: 3,3 millones de números), 1.000 pasos, `lr=0.001`, tandas de 64.
 Notas en el simulacro (100.000 letras por libro). Los logs están en `runs/p04/atencion/`,

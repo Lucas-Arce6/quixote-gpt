@@ -18,7 +18,7 @@ mostrar la lupa. Programa nuevo: `attention_demo.py`.
 **Stack:** el mismo de la etapa 1 (Python 3.13, PyTorch 2.15.0+cu132, matplotlib 3.11.2, pytest
 9.2.0, ruff 0.17.6). Ninguna dependencia nueva.
 
-**Spec:** `proyectos/p04_minigpt/docs/diseno.md` (sección "El mini-GPT").
+**Spec:** `docs/diseno.md` (sección "El mini-GPT").
 
 ## Medido antes del plan (16/12, RTX 2060, tanda 64 × 256 letras, 91 letras distintas)
 Dos maneras de armar las cabezas, con el tamaño de fábrica (6 bloques, 6 cabezas, 384 de ancho:
@@ -70,7 +70,7 @@ grande en el mismo tiempo" queda como perilla (`--set n_layer=6 n_head=6 n_embd=
   la etapa 1.
 
 ## Restricciones globales (las de la etapa 1, más estas)
-- Todo dentro de `proyectos/p04_minigpt/`. Sin dependencias nuevas.
+- Todo dentro de `quixote-gpt/`. Sin dependencias nuevas.
 - Atención calculada a mano (no `F.scaled_dot_product_attention`), para poder devolver sus pesos.
 - Tests en CPU con modelos de juguete; todo el P4 en menos de un minuto. Nada de entrenar de
   verdad en los tests.
@@ -176,7 +176,7 @@ grande en el mismo tiempo" queda como perilla (`--set n_layer=6 n_head=6 n_embd=
   perillas (--set)". **Commit:** "P4 etapa 2: el programa de la atención".
 
 ### Task 5: verificación
-- [ ] `ruff check .` y `ruff format --check .` limpios; `python -m pytest proyectos/p04_minigpt -q`
+- [ ] `ruff check .` y `ruff format --check .` limpios; `python -m pytest -q`
   en menos de un minuto; `python -m pytest -q` del taller entero pasa.
 - [ ] El mapa queda en `docs/etapa2-atencion.png`. **Commit:** "P4 etapa 2: verificación y mapa".
 

@@ -1,7 +1,7 @@
 # P4 etapa 4: escribir (temperatura, sorteo y "¿copia el libro?") y el examen final
 
-Fecha: 2026-12-17. Scripts: `proyectos/p04_minigpt/write.py` y `final_exam.py` (GPU RTX 2060).
-Modelos: los de `proyectos/p04_minigpt/models/` (el GPT de fábrica de la etapa 3, guardado en el
+Fecha: 2026-12-17. Scripts: `write.py` y `final_exam.py` (GPU RTX 2060).
+Modelos: los de `models/` (el GPT de fábrica de la etapa 3, guardado en el
 paso 3.000, en fp16). Logs y tablas en `runs/p04/escribir/` y `runs/p04/examen/`.
 
 ## El examen final (la pila que nadie miró desde la etapa 1)

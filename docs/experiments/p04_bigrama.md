@@ -1,6 +1,6 @@
 # P4 etapa 1: las perillas del bigrama
 
-Fecha: 2026-12-16. Script: `proyectos/p04_minigpt/bigram_demo.py --book quijote-es --set ...`
+Fecha: 2026-12-16. Script: `bigram_demo.py --book quijote-es --set ...`
 (el Quijote en castellano, GPU). De fábrica: `lr=0.1`, 300 pasos, `smoothing=1`, `temperature=1`.
 Notas en el simulacro (100.000 letras). Los logs completos están en `runs/p04/perillas/`.
 

@@ -169,7 +169,7 @@ en `runs/p04/fabrica/resumen.md`.
 
 ## Perillas medidas (castellano, salvo el Fierro)
 
-Una corrida por perilla, con la misma semilla. El detalle está en `experimentos/p04_entrenar.md`.
+Una corrida por perilla, con la misma semilla. El detalle está en `docs/experiments/p04_entrenar.md`.
 
 | Perilla | Minutos | El mejor (paso · nota) | Simulacro al final | Estudio al final | Lectura |
 |---|---:|---|---:|---:|---|

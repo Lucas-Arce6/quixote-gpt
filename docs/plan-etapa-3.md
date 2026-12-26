@@ -53,12 +53,12 @@ etapa 4 y la lupa en la 5). `minigpt/plots.py` suma la curva. Programa nuevo: `t
   vuelta y el examen quedaba vacío.
 
 ## Restricciones globales
-- Todo dentro de `proyectos/p04_minigpt/`. Sin dependencias nuevas.
+- Todo dentro de `quixote-gpt/`. Sin dependencias nuevas.
 - Tests en CPU con modelos de juguete y libros de mentira, salvo el test de fp16 (GPU, de un par
   de segundos). Todo el P4 en menos de un minuto.
 - La pila de examen sigue sin mirarse (etapa 4).
 - Checkpoints en `checkpoints/p04/`, corridas en `runs/p04/`, resúmenes en
-  `experimentos/p04_entrenar.md`.
+  `docs/experiments/p04_entrenar.md`.
 
 ## Lo que más puede fallar sin que lo pruebe ningún test de cada tarea (Review Focus)
 1. **El `lr` de la bajada.** Calentamiento corrido un paso, o un coseno que termina por debajo
@@ -112,7 +112,7 @@ training y text.
 
 ### Task 6: perillas medidas, modelos definitivos y tour
 - [ ] Perillas en castellano con el agente `experimentador`: tamaño, memoria, dropout, el Fierro,
-  fp32. Resumen en `experimentos/p04_entrenar.md`.
+  fp32. Resumen en `docs/experiments/p04_entrenar.md`.
 - [ ] Modelos definitivos a `models/` con `--models-dir`. Tour en `docs/tour-etapa-3.md` y la
   curva en `docs/etapa3-curvas.png`.
 - [ ] `ruff`, tests del P4 y del taller. **Commit:** "P4 etapa 3: verificación, perillas y tour".

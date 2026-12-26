@@ -1,6 +1,6 @@
 # P4 etapa 3: el GPT de fábrica entrenado de verdad, y sus perillas
 
-Fecha: 2026-12-17. Script: `proyectos/p04_minigpt/train_gpt.py` (GPU RTX 2060, semilla 0). De
+Fecha: 2026-12-17. Script: `train_gpt.py` (GPU RTX 2060, semilla 0). De
 fábrica: GPT de 6 bloques, 6 cabezas, 384 de ancho, 256 letras de memoria, dropout 0,2 (10,8
 millones de números); 5.000 pasos, tandas de 64, `lr` 0,001 con 100 pasos de calentamiento y
 bajada suave hasta 0,0001, freno a los pesos 0,1, recorte 1,0, fp16. Notas en el simulacro

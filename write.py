@@ -1,12 +1,12 @@
 """Escribir con el GPT entrenado y controlar si copia el libro.
 
-    python proyectos/p04_minigpt/write.py                                  # los dos Quijotes
-    python proyectos/p04_minigpt/write.py --book quijote-es --set temperature=1.5 top_k=5
-    python proyectos/p04_minigpt/write.py --book quijote-es --start "Dijo Sancho"
-    python proyectos/p04_minigpt/write.py --sweep                          # barrido de temperaturas
-    python proyectos/p04_minigpt/write.py --model checkpoints/p04/fierro-ultimo/fierro.pt
+    python write.py                                  # los dos Quijotes
+    python write.py --book quijote-es --set temperature=1.5 top_k=5
+    python write.py --book quijote-es --start "Dijo Sancho"
+    python write.py --sweep                          # barrido de temperaturas
+    python write.py --model checkpoints/p04/fierro-ultimo/fierro.pt
 
-Carga el modelo de cada libro (de fábrica, los de `proyectos/p04_minigpt/models/`, los mismos que
+Carga el modelo de cada libro (de fábrica, los de `models/`, los mismos que
 usa la lupa), continúa la frase de arranque sorteando letra por letra (la temperatura y `top_k`
 son las perillas del sorteo) y pasa lo que escribió por el control de "¿copia el libro?": los
 pedazos que están tal cual en lo que estudió (entre corchetes), lo que se repite y las palabras

@@ -3,7 +3,7 @@
 Cada programa arranca de sus perillas de fábrica y se le pueden tocar desde la línea de comandos,
 como en los otros proyectos:
 
-    python proyectos/p04_minigpt/bigram_demo.py --set lr=0.02 --set smoothing=0.1
+    python bigram_demo.py --set lr=0.02 --set smoothing=0.1
 
 Hay una caja de perillas por tema: `TrainConfig` (cómo se entrena: pasos, tanda, velocidad de
 aprendizaje), `BigramConfig` (lo propio del bigrama) y `GPTConfig` (la forma del mini-GPT).

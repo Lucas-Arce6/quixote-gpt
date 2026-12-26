@@ -209,7 +209,5 @@ def load_book(key: str, books_dir: Path = BOOKS_DIR) -> str:
         raise KeyError(f'no conozco el libro "{key}". Los que hay: {", ".join(BOOKS)}')
     path = books_dir / BOOKS[key].filename
     if not path.exists():
-        raise FileNotFoundError(
-            f"no está {path}: corré python proyectos/p04_minigpt/get_book.py --book {key}"
-        )
+        raise FileNotFoundError(f"no está {path}: corré python get_book.py --book {key}")
     return path.read_text(encoding="utf-8")

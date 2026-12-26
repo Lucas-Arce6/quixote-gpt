@@ -11,13 +11,13 @@ agregados:
   la API contestaría al abrir (las apuestas de la frase inicial y "cómo aprendió a escribir") se
   calcula acá con los modelos de verdad. Mientras la cocina se prende, ya hay algo para mirar.
 
-    python proyectos/p04_minigpt/build_page.py --api https://quixote-gpt.onrender.com   # build/page
+    python build_page.py --api https://quixote-gpt.onrender.com   # build/page
 
 Para probar la demo entera en la compu, dos terminales (o el botón "Mini-GPT: la demo online en la
 compu" de VS Code, que abre las dos):
 
-    python proyectos/p04_minigpt/lens.py --port 8010 --allow-origin http://127.0.0.1:8011 --no-browser
-    python proyectos/p04_minigpt/build_page.py --api http://127.0.0.1:8010 --serve 8011
+    python lens.py --port 8010 --allow-origin http://127.0.0.1:8011 --no-browser
+    python build_page.py --api http://127.0.0.1:8010 --serve 8011
 
 La segunda arma la página en una carpeta temporal, la sirve en http://127.0.0.1:8011 y abre el
 navegador. Si no prendés la primera (la API), la página muestra el cartel de "despertando".

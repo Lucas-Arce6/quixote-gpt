@@ -18,7 +18,7 @@ escritura sirven igual para el bigrama de hoy y el GPT de la etapa 2.
 **Stack:** Python 3.13, PyTorch 2.15.0+cu132, NumPy 2.5.5, matplotlib 3.11.2, pytest 9.2.0,
 ruff 0.17.6. La descarga usa `urllib` (biblioteca estándar): ninguna dependencia nueva.
 
-**Spec:** `proyectos/p04_minigpt/docs/diseno.md`
+**Spec:** `docs/diseno.md`
 
 ## Medido antes del plan (16/12, con los libros bajados en una carpeta aparte)
 - Gutenberg #996 (inglés, Ormsby confirmado en el archivo) y #2000 (castellano): con las reglas
@@ -33,14 +33,14 @@ ruff 0.17.6. La descarga usa `urllib` (biblioteca estándar): ninguna dependenci
   7 s en la CPU.
 
 ## Restricciones globales
-- Todo dentro de `proyectos/p04_minigpt/`. Nada importa de otros proyectos.
+- Todo dentro de `quixote-gpt/`. Nada importa de otros proyectos.
 - Sin dependencias nuevas. `requirements.txt` del proyecto con versiones fijas: torch 2.15.0
   (comentario: en la compu, la de CUDA `+cu132` del índice de PyTorch, como el `requirements.txt`
   del taller), numpy 2.5.5, matplotlib 3.11.2, pytest 9.2.0, ruff 0.17.6.
 - Perillas solo en dataclasses (`TrainConfig`, `BigramConfig`), con `--set campo=valor` como en
   los otros proyectos. Semillas con `torch.Generator().manual_seed(seed)`: en CPU, la misma
   semilla da exactamente lo mismo.
-- Rutas con `pathlib`. Los libros viven en `proyectos/p04_minigpt/books/` (relativo al proyecto,
+- Rutas con `pathlib`. Los libros viven en `books/` (relativo al proyecto,
   no a donde se corre); los resultados en `runs/p04/` (relativo a donde se corre).
 - Tests `tests/test_p04_<tema>.py`, en CPU, sin internet; todo el P4 en menos de un minuto.
   `python -m pytest -q` del taller entero tiene que seguir pasando.
@@ -74,7 +74,7 @@ ruff 0.17.6. La descarga usa `urllib` (biblioteca estándar): ninguna dependenci
 ### Task 1: la carpeta del proyecto y las perillas
 
 **Archivos:**
-- Crear: `proyectos/p04_minigpt/{pyproject.toml, requirements.txt, conftest.py, README.md,
+- Crear: `{pyproject.toml, requirements.txt, conftest.py, README.md,
   LICENSE, .gitignore}` (README, LICENSE y `.gitignore` iguales a los de `publico/quixote-gpt`)
 - Crear: `minigpt/__init__.py` (docstring: qué hay en el paquete), `minigpt/config.py`,
   `minigpt/device.py`
@@ -161,7 +161,7 @@ ruff 0.17.6. La descarga usa `urllib` (biblioteca estándar): ninguna dependenci
   `first_words`, largo dentro del rango, sin "Gutenberg", sin ".jpg", sin `_`; se saltea si el
   archivo no está).
 - [ ] **Paso 4:** fallan. **Paso 5:** implementar. **Paso 6:** pasan.
-- [ ] **Paso 7:** `python proyectos/p04_minigpt/get_book.py` (con internet; el OK de bajarlos es
+- [ ] **Paso 7:** `python get_book.py` (con internet; el OK de bajarlos es
   la aprobación del diseño): quedan `books/quixote_en.txt` (cerca de 2.152.000 letras) y
   `books/quijote_es.txt` (cerca de 2.066.000). Mirar el comienzo y el final de cada uno.
   `test_real_books_are_clean` pasa sin saltearse. **Commit:** "P4 etapa 1: bajar y limpiar los
@@ -313,15 +313,15 @@ tests `tests/test_p04_training.py`, `tests/test_p04_sampling.py`
   `test_missing_book_exits_cleanly`, `test_demo_survives_cp1252_stdout` (stdout de mentira en
   cp1252 con `errors="strict"` y un libro con "ж" y "😀": el programa termina bien).
 - [ ] **Paso 2:** fallan. **Paso 3:** implementar. **Paso 4:** pasan. Correrlo de verdad:
-  `python proyectos/p04_minigpt/bigram_demo.py` y comprobar los números medidos (al azar 1; letra
+  `python bigram_demo.py` y comprobar los números medidos (al azar 1; letra
   más común 19 y 18; contado y aprendido 30 de cada 100, sorpresa 2,34 y 2,27 con diferencia de
   menos de 0,02). Botones en `launch.json`: "Mini-GPT: bajar los libros", "Mini-GPT: el bigrama"
   y "Mini-GPT: el bigrama con perillas (--set)". **Commit:** "P4 etapa 1: el programa del
   bigrama".
 
 ### Task 8: verificación
-- [ ] `ruff check .` y `ruff format --check .` limpios en `proyectos/p04_minigpt`;
-  `python -m pytest proyectos/p04_minigpt -q` en menos de un minuto; `python -m pytest -q` (el
+- [ ] `ruff check .` y `ruff format --check .` limpios en `quixote-gpt`;
+  `python -m pytest -q` en menos de un minuto; `python -m pytest -q` (el
   taller entero) pasa.
 - [ ] La planilla queda en `docs/etapa1-bigrama.png` y los números de la vara, para el tour, en el
   resumen del commit. **Commit:** "P4 etapa 1: verificación y planilla".

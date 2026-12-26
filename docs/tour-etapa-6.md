@@ -69,7 +69,7 @@ de cocinar en tu casa a atender un local.
 
 La memoria subía porque Linux le arma a cada pedido su propio depósito y casi no lo devuelve
 (`MALLOC_ARENA_MAX`, en el `Dockerfile`). El síntoma habría sido un servidor que se reinicia solo
-cuando entra gente. El detalle, en `experimentos/p04_publicar.md`.
+cuando entra gente. El detalle, en `docs/experiments/p04_publicar.md`.
 
 ## Para que pruebes vos
 

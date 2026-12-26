@@ -67,9 +67,7 @@ def save_model(
 def load_model(path: Path) -> Loaded:
     """Carga un modelo guardado con `save_model`, en la CPU, en fp32 y en modo examen."""
     if not path.exists():
-        raise FileNotFoundError(
-            f"no está {path}: entrenalo con python proyectos/p04_minigpt/train_gpt.py"
-        )
+        raise FileNotFoundError(f"no está {path}: entrenalo con python train_gpt.py")
     try:
         payload = torch.load(path, map_location="cpu", weights_only=True)
     except Exception as err:  # noqa: BLE001 (lo que sea que no se deje abrir no es un modelo)

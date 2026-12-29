@@ -70,7 +70,8 @@ const TEXTS = {
     brokenDemo: "The model answered with an error. Reload the page to try again.",
     waking:
       "The model runs on a free server that falls asleep when nobody visits. It is waking up, " +
-      "which takes about a minute. Meanwhile, further down you can watch how it learned to write.",
+      "which takes about a minute.",
+    meanwhile: "Meanwhile, further down you can watch how it learned to write.",
     asleep: "Its bets for your sentence appear here as soon as it wakes up.",
     gone: "The model did not wake up. Reload the page in a few minutes to try again.",
     busy: "Several people are making it write right now. Try again in a few seconds.",
@@ -153,8 +154,8 @@ const TEXTS = {
     brokenDemo: "El modelo contestó con un error. Recargá la página para probar de nuevo.",
     waking:
       "El modelo vive en un servidor gratis que se duerme cuando nadie lo visita. Se está " +
-      "despertando: tarda cerca de un minuto. Mientras tanto, más abajo podés mirar cómo " +
-      "aprendió a escribir.",
+      "despertando: tarda cerca de un minuto.",
+    meanwhile: "Mientras tanto, más abajo podés mirar cómo aprendió a escribir.",
     asleep: "Apenas se despierte, acá aparecen sus apuestas para tu frase.",
     gone: "El modelo no se despertó. Recargá la página en unos minutos para probar de nuevo.",
     busy: "Varias personas lo están haciendo escribir ahora. Probá de nuevo en unos segundos.",
@@ -232,6 +233,8 @@ const quoted = (letter) =>
   /\s/.test(letter) ? letterName(letter) : lang === "es" ? `«${letter}»` : `“${letter}”`;
 
 function pickLanguage() {
+  const asked = new URLSearchParams(location.search).get("lang"); // los links del portfolio lo piden
+  if (asked === "es" || asked === "en") return asked;
   try {
     const saved = localStorage.getItem(LANG_KEY);
     if (saved in TEXTS) return saved;
@@ -349,7 +352,8 @@ async function post(path, body, signal) {
     state.stumbled = false;
     return response;
   } catch (error) {
-    if (warned) showServer(null); // el aviso era de este pedido, que se cortó
+    // El pedido falló. Si lo cortó uno más nuevo, el aviso sigue: se está esperando lo mismo.
+    if (warned && error.name !== "AbortError") showServer(null);
     throw error;
   } finally {
     clearTimeout(late);
@@ -422,7 +426,7 @@ async function askLook() {
     state.unknown = [];
     if (saved) keepLook(saved, asked);
     else if (asked) knock(); // cuando despierte, vuelve a pedir
-    else if (state.awake) showServer(null); // no hay nada que esperar
+    if (state.awake) showServer(null); // no hay nada que esperar
     drawAll();
     return;
   }
@@ -656,9 +660,14 @@ function drawMost() {
   $("most-label").hidden = order.length === 0;
 }
 
-/** El cartel del servidor de la demo: va aparte, porque puede hacer falta antes que todo lo demás. */
+/** El cartel del servidor de la demo: va aparte, porque puede hacer falta antes que todo lo demás.
+    Si está el renglón del portfolio (`waiting`), lo que él ya dice no se repite. */
+let waiting = null;
 function drawServer() {
-  const message = state.server ? t(state.server) : "";
+  const says = state.server && !(waiting && ["waking", "gone"].includes(state.server));
+  const message = [says && t(state.server), state.server === "waking" && t("meanwhile")]
+    .filter(Boolean)
+    .join(" ");
   if ($("wake-note").textContent !== message) $("wake-note").textContent = message;
 }
 
@@ -1014,19 +1023,22 @@ function listen() {
   $("play").addEventListener("click", togglePlaying);
 }
 
-/** El idioma anda aunque la app no conteste. */
+function chooseLanguage(next) {
+  try {
+    localStorage.setItem(LANG_KEY, next);
+  } catch {
+    // sin localStorage: el idioma dura hasta recargar
+  }
+  setLanguage(next);
+  $("temperature-value").textContent = number(state.temperature, 1);
+}
+
+/** El idioma anda aunque la app no conteste. Lo cambian los botones o la barra del portfolio. */
 function listenLanguage() {
   for (const button of document.querySelectorAll("[data-lang]")) {
-    button.addEventListener("click", () => {
-      try {
-        localStorage.setItem(LANG_KEY, button.dataset.lang);
-      } catch {
-        // sin localStorage: el idioma dura hasta recargar
-      }
-      setLanguage(button.dataset.lang);
-      $("temperature-value").textContent = number(state.temperature, 1);
-    });
+    button.addEventListener("click", () => chooseLanguage(button.dataset.lang));
   }
+  addEventListener("demo:lang", (event) => chooseLanguage(event.detail));
 }
 
 /** Le pide la ficha de los modelos a la API. En la demo insiste: despertar tarda cerca de un minuto. */
@@ -1048,6 +1060,16 @@ async function askBooks() {
 function showServer(notice) {
   if (state.server === notice) return;
   state.server = notice;
+  if (notice === "gone") {
+    waiting?.fail();
+  } else {
+    waiting?.done();
+    waiting = null;
+    // En la demo publicada, frame.js cuenta cuánto falta. Sin grabación: abajo ya hay qué mirar.
+    if (notice === "waking") {
+      waiting = window.demoFrame?.wait($("waiting"), "server", { film: false }) ?? null;
+    }
+  }
   drawServer();
   if (state.info) drawAll();
 }
@@ -1098,7 +1120,8 @@ function open(info) {
   $("temperature-value").textContent = number(state.temperature, 1);
   $("text").maxLength = info.max_text;
   listen();
-  openBook(info.books[0].key);
+  // La novela en el idioma de la página; la otra queda a un click.
+  openBook((info.books.find((book) => book.language === lang) ?? info.books[0]).key);
   drawBooks();
 }
 

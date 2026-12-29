@@ -49,7 +49,7 @@ body {
     64px
     [margin-start] 310px [margin-end]
     minmax(40px, 1fr) [full-end];
-  min-height: 100vh;
+  min-height: calc(100vh - var(--frame-bar, 0px));
   align-content: start;
   overflow: clip;
 }
@@ -97,6 +97,9 @@ p { margin: 0 0 12px; }
 .byline { display: flex; flex-wrap: wrap; gap: 2px 20px; margin: 10px 0 0; }
 .projects a { white-space: nowrap; } /* no se parten en el guion */
 .byline a, .about a { color: var(--lapis-ink); text-underline-offset: 3px; }
+
+/* Con la barra del portfolio arriba (frame.js), lo que ella ya tiene no se repite. */
+[data-framed] :is(.wordmark, .lang, .byline) { display: none; }
 
 fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 legend { padding: 0; }
@@ -231,6 +234,8 @@ button { font: inherit; color: inherit; }
 .desk { padding-block: 20px 34px; }
 .desk-text { grid-column: text; }
 .desk-margin { grid-column: margin; }
+.waiting { margin-bottom: 10px; max-width: 66ch; }
+.waiting:empty { display: none; }
 .note { margin: 0 0 8px; color: var(--ink-soft); font-size: 17px; max-width: 66ch; }
 .note:empty { display: none; }
 .note .key-copied { text-decoration: underline 2px var(--ochre); text-underline-offset: 4px; color: var(--ink); }

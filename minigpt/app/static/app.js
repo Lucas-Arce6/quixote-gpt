@@ -5,7 +5,8 @@
    2. El estado: qué hay escrito, quién escribió cada letra y las perillas.
    3. Los pedidos a la API. Cada pedido nuevo cancela al anterior: nunca una respuesta vieja pisa
       a una nueva.
-   4. Dibujar la hoja (el espejo debajo del campo de texto), las apuestas y a dónde miró.
+   4. Dibujar la hoja (el espejo debajo del campo de texto, y las candidatas que cuelgan de donde
+      termina), las apuestas y a dónde miró.
    5. Que siga: las letras llegan de a una y se muestran a un ritmo que se pueda mirar.
    6. Aprendiendo a escribir.
    7. El arranque, y la espera cuando el servidor de la demo online está dormido.
@@ -22,8 +23,11 @@ const LOOK_WAIT_MS = 40; // espera mínima entre tecla y pedido, para no pregunt
 const LEARN_MS = 1100; // cuánto se queda en cada borrador "mirá cómo aprende"
 const WASH = 0.5; // lo más fuerte que puede pintar el resaltador (para que la letra se lea)
 const MOST = 5; // cuántas letras se nombran en "a dónde miró"
+const HANGING = 5; // cuántas candidatas cuelgan del final del texto, como mucho
+const HANGING_MIN = 0.02; // con menos chance que esto, no cuelga: sería una mancha
 const MIN_JUDGED = 8; // con menos palabras escritas, "¿copia el libro?" no dice nada
 const LANG_KEY = "quixote-gpt-lang";
+const PORTFOLIO = { en: "https://lucas-arce6.github.io/", es: "https://lucas-arce6.github.io/es/" };
 // Dónde está la API: vacío, en el mismo lugar que la página.
 const API = document.querySelector('meta[name="quixote-gpt-api"]').content;
 const REMOTE = API !== "";
@@ -119,9 +123,9 @@ const TEXTS = {
     aboutSource:
       "It learned from John Ormsby's English translation (1885) and, in a separate model, from " +
       "Cervantes' original. Both texts come from Project Gutenberg.",
-    aboutCode: "The code and the measurements, on GitHub",
+    aboutCode: "See the code and the measurements",
     code: "Code on GitHub",
-    otherProjects: "My other projects:",
+    otherProjects: "See my other projects",
   },
   es: {
     langGroup: "Idioma de la página",
@@ -203,9 +207,9 @@ const TEXTS = {
     aboutSource:
       "Aprendió con el original de Cervantes y, en otro modelo aparte, con la traducción inglesa " +
       "de John Ormsby (1885). Los dos textos salen de Project Gutenberg.",
-    aboutCode: "El código y las mediciones, en GitHub",
+    aboutCode: "Ver el código y las mediciones",
     code: "El código en GitHub",
-    otherProjects: "Mis otros proyectos:",
+    otherProjects: "Ver mis otros proyectos",
   },
 };
 
@@ -254,6 +258,7 @@ function setLanguage(next) {
   for (const button of document.querySelectorAll("[data-lang]")) {
     button.setAttribute("aria-pressed", String(button.dataset.lang === lang));
   }
+  $("more").href = PORTFOLIO[lang];
   drawServer();
   if (!state.info) {
     if (state.problem) $("bets-message").textContent = t(state.problem);
@@ -484,6 +489,39 @@ function attentionOnSheet() {
   return { from: Array.from(state.look.text).length - weights.length, weights };
 }
 
+/** Las letras que cuelgan: las candidatas para lo que sigue, una por renglón desde donde termina el
+    texto, con más tinta cuanto más probable. En un sorteo cuelgan de la letra que salió, y son las
+    que perdieron. Si la respuesta es de otro texto, o el último pedido falló, no hay ninguna: ahí
+    mentirían. */
+let hung = null; // de qué respuesta son las que están a la vista: solo las nuevas entran con movimiento
+function hangingLetters() {
+  const { look, draw } = state;
+  if (state.problem || state.unknown.length) return null;
+  const upTo = state.letters.length - (draw ? 1 : 0);
+  if (!look || look.text !== state.letters.slice(0, upTo).join("")) return null;
+  const letters = look.data.candidates
+    .filter((one) => one.chance >= HANGING_MIN && !(draw && one.letter === draw.letter))
+    .slice(0, draw ? HANGING - 1 : HANGING); // las que perdieron arrancan un renglón más abajo
+  const box = document.createElement("span");
+  box.className = look.data === hung || state.job ? "hanging" : "hanging fresh";
+  hung = look.data;
+  letters.forEach(({ letter, chance }, row) => {
+    const line = document.createElement("span");
+    line.style.setProperty("--row", row);
+    // La raíz separa mejor las chicas: con la chance pelada, de la tercera en adelante no se ven.
+    line.style.opacity = (0.22 + 0.78 * Math.sqrt(chance)).toFixed(2);
+    if (letter === " ") {
+      const blank = document.createElement("i");
+      blank.className = "blank";
+      line.append(blank);
+    } else {
+      line.textContent = letter === "\n" ? "¶" : letter;
+    }
+    box.append(line);
+  });
+  return box;
+}
+
 function drawSheet() {
   const { from, weights } = attentionOnSheet();
   const most = Math.max(...weights, 1e-9);
@@ -511,7 +549,7 @@ function drawSheet() {
     if (copied[i]) kinds.push("copied");
     if (i < state.forgotten) kinds.push("forgotten");
     if (unknown.has(letter)) kinds.push("unknown");
-    if (state.draw && i === state.letters.length - 1) kinds.push("drawn");
+    if (state.draw && i === state.letters.length - 1) kinds.push("drawn"); // siempre la última
     const kind = kinds.join(" ");
     const wash = i >= from ? (WASH * (weights[i - from] || 0)) / most : 0;
     const washed = wash >= 0.02 && letter !== "\n";
@@ -528,7 +566,11 @@ function drawSheet() {
   });
   if (run) add(run, runKind);
   // Un carácter invisible al final: si el texto termina en un renglón nuevo, el espejo lo muestra.
-  sheet.append("\u200b");
+  add("\u200b", "tip");
+  const hanging = hangingLetters();
+  // Si salió un renglón nuevo, esa letra no está en ningún lado: cuelgan de donde sigue el texto.
+  const drawn = state.draw?.letter === "\n" ? null : sheet.querySelector(".drawn");
+  if (hanging) (drawn ?? sheet.lastChild).append(hanging);
   $("mirror").replaceChildren(sheet);
 }
 
@@ -675,6 +717,7 @@ function drawActions() {
   const ready =
     state.letters.length > 0 && !state.unknown.length && !state.problem && state.awake;
   const full = state.letters.length >= state.info.max_text;
+  $("leaf").toggleAttribute("data-busy", Boolean(state.job));
   $("keep-going").textContent = t(state.job ? "stop" : "keepGoing");
   $("keep-going").disabled = !state.job && (!ready || full);
   $("one-more").disabled = Boolean(state.job) || !ready || full;
@@ -714,7 +757,9 @@ function drawBooks() {
     radio.value = book.key;
     radio.checked = book === state.book;
     const language = t("languages")[book.language] || book.language;
-    label.append(radio, `${NAMES[book.key] || book.title}, ${language}`);
+    const name = document.createElement("b");
+    name.textContent = NAMES[book.key] || book.title;
+    label.append(radio, name, ` ${language}`);
     box.append(label);
   }
 }
@@ -787,6 +832,7 @@ async function write(left) {
   state.job = job;
   state.copy = null;
   drawAll();
+  keepInSight();
   // Al cambiar una perilla se corta un pedido y se manda otro: el lugar que dejó el primero puede
   // tardar una letra en liberarse. Por eso el primer "ocupado" se prueba de nuevo.
   let retried = false;
@@ -807,12 +853,13 @@ async function write(left) {
       for await (const step of linesOf(response)) {
         if (state.job !== job || job.changed) break;
         retried = false;
+        const reading = belowTheScreen() > 1; // subió a releer: no se lo arrastra de vuelta
         showStep(step);
         came++;
         left--;
         if (!calm.matches) {
           drawAll();
-          keepInSight();
+          if (!reading) keepInSight();
           if (left > 0) await pause(PACE_MS);
         }
       }
@@ -848,10 +895,14 @@ function stopWriting() {
   if (job.controller) job.controller.abort();
 }
 
-/** Si lo que se escribe se va por abajo de la pantalla, la acompaña. */
+/** Cuánto de la hoja, con sus botones, quedó por debajo de la pantalla. */
+const belowTheScreen = () =>
+  $("mirror").getBoundingClientRect().bottom + $("actions").offsetHeight - window.innerHeight;
+
+/** Si lo que se escribe se va por abajo de la pantalla, la acompaña, con los botones a la vista. */
 function keepInSight() {
-  const end = $("mirror").getBoundingClientRect().bottom;
-  if (end > window.innerHeight) window.scrollBy(0, end - window.innerHeight + 60);
+  const below = belowTheScreen();
+  if (below > 0) window.scrollBy(0, below);
 }
 
 /** Cambió la temperatura o la cabeza: vale desde la próxima letra, o para lo que ya se ve. */

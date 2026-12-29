@@ -345,7 +345,7 @@ def test_the_page_talks_to_the_frame():
     # La página ya abre con la primera visita guardada: para la espera alcanza con un renglón.
     assert 'demoFrame?.wait($("waiting"), "server", { film: false })' in APP_JS
     css = (STATIC / "styles.css").read_text(encoding="utf-8")
-    assert "[data-framed] :is(.wordmark, .lang, .byline)" in css
+    assert "[data-framed] .masthead { display: none; }" in css
 
 
 def test_the_page_opens_the_novel_of_its_language():

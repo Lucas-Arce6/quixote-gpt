@@ -13,10 +13,11 @@ By **Lucas Arce** · [LinkedIn](https://www.linkedin.com/in/arce-lucas) · [Live
 - **It runs on a free server with a tenth of a CPU,** at about 22 letters per second, after a KV cache
   made it eight times faster.
 
-![The lens: someone types "gate" and the bets for the next letter change with each key. Then the model keeps writing on its own, letter by letter, while blue highlights show where it is looking, and at the end the pieces that are in the novel word for word get underlined](docs/media/the-lens.gif)
+![The lens: someone types "gate" and the letters the model expects next, hanging from the end of the sentence, change with each key. Then the model keeps writing on its own, letter by letter, while blue highlights show where it is looking, and at the end the pieces that are in the novel word for word get underlined](docs/media/the-lens.gif)
 
-*Every letter is a draw: on the right, the model's bets; in blue, the letters it looked at before
-betting. When it stops, the underlined pieces are the ones found word for word in the novel.*
+*Every letter is a draw. The model's bets hang from the end of the sentence, fainter when they are
+less likely, and their chances are on the right; in blue, the letters it looked at before betting.
+When it stops, the underlined pieces are the ones found word for word in the novel.*
 
 **[▶ Try it in your browser](https://lucas-arce6.github.io/quixote-gpt/)**. The page opens
 instantly; the model runs on a free server that falls asleep without visitors, so writing your own
@@ -147,7 +148,7 @@ python bigram_demo.py           # the starting point: a model that only looks at
 python attention_demo.py        # a pocket GPT in a couple of minutes, and the maps of its heads
 python train_gpt.py             # train the two models (about 14 minutes each on an RTX 2060)
 python final_exam.py            # the table of results
-python -m pytest -q             # the tests
+python -m pytest -q             # the tests (the ones that measure the page need Chrome or Edge)
 ```
 
 To train in reasonable time you need an NVIDIA GPU and PyTorch with CUDA:
@@ -229,4 +230,6 @@ etapa por etapa, con tests y un pull request revisado en cada una.
 
 The code is under the MIT license, see [LICENSE](LICENSE). The texts are in the public domain and
 come from [Project Gutenberg](https://www.gutenberg.org/): *Don Quixote* translated by John Ormsby
-(1885), *Don Quijote* by Miguel de Cervantes, and *Martín Fierro* by José Hernández.
+(1885), *Don Quijote* by Miguel de Cervantes, and *Martín Fierro* by José Hernández. The page is set
+in Archivo, by Omnibus-Type, and IM Fell Double Pica, Igino Marini's revival of a 17th-century type;
+both are under the SIL Open Font License, included next to each font.

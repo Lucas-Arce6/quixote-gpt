@@ -1,133 +1,180 @@
-/* "El copista aprendiz": la página es una hoja de manuscrito rayada a mano.
+/* "La hoja en la sala": el fondo es la sala del proyecto en el portfolio y, al centro, una hoja de
+   la novela, rayada como la rayaba un copista.
 
-   - Un copista, antes de escribir, pinchaba los bordes de la hoja y tiraba líneas de pinchazo a
-     pinchazo: los renglones y dos columnas (el texto y el margen de las notas). Acá todo se apoya
-     en ese rayado: el texto, las candidatas en el margen (una por renglón) y las secciones.
+   - Dos letras, dos voces. Archivo es la página: títulos, textos y botones. La de imprenta antigua
+     (IM Fell Double Pica) es solo para lo que está en el libro o escribe el modelo.
+   - Rosa viejo, el rayado: los renglones y las dos columnas (el texto y el margen de las notas) se
+     tiraban con tinta roja aguada, de pinchazo a pinchazo.
    - Azul de lapislázuli: lo que hace el modelo (dónde miró, sus apuestas, lo que escribe).
    - Rojo de rúbrica: solo la letra que salió en el sorteo y las que el libro no conoce.
    - Ocre: lo que está tal cual en el libro. */
 
+@font-face {
+  font-family: "IM Fell Double Pica";
+  src: url("fonts/IMFellDoublePica.woff2") format("woff2");
+  font-display: swap;
+  /* Todo menos las comillas rectas ("), que son las que escribe el modelo: esta letra las dibuja como
+     las de cerrar, y un diálogo empezaría con las comillas al revés. Las pone la que sigue en --print. */
+  unicode-range: U+0-21, U+23-10FFFF;
+}
+@font-face {
+  font-family: Archivo;
+  src: url("fonts/Archivo.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+
 :root {
-  --paper: #f5efe3;
-  --ink: #2a1d13;
-  --ink-soft: #6b5a48;
-  --rule: #dccdb3;
+  --room: #7b2820; /* el color del proyecto en el portfolio */
+  --foam: #f3fbf7;
+  --foam-soft: #ecd6cf;
+  --paper: #fbf6f1;
+  --paper-dark: #f1e3dc;
+  --ink: #2b1413;
+  --ink-soft: #6d4f4a;
+  --rule: #e9cfc8;
   --lapis: #1f6aa8;
   --lapis-ink: #123a63;
-  --rubric: #a8322a;
+  --rubric: #b3261c;
   --ochre: #a8742a;
 
-  --line: 42px; /* el renglón */
-  --text-size: 28px;
-  --serif: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", "TeX Gyre Pagella",
-    Georgia, serif;
+  --line: 48px; /* el renglón */
+  --text-size: 33px;
+  --margin: 336px; /* la columna de las notas */
+  --pad: clamp(18px, 2.8vw, 44px);
+  --side: max(var(--pad), calc((100% - 1240px) / 2));
+  --inside: clamp(18px, 2.6vw, 38px); /* del borde de la hoja a sus columnas */
+  --gap: clamp(36px, 4.4vw, 64px); /* entre las dos columnas */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --sans: Archivo, "Helvetica Neue", Arial, sans-serif;
+  --print: "IM Fell Double Pica", "Palatino Linotype", Palatino, Georgia, serif;
+
+  background: var(--room);
+  color: var(--foam);
+  color-scheme: light;
+  scrollbar-color: color-mix(in srgb, var(--foam) 50%, var(--room)) var(--room);
+  scroll-padding-bottom: 80px; /* los botones pegados al pie: que no tapen el renglón donde se escribe */
 }
+/* La barra del portfolio ya trajo Archivo: la de acá no se vuelve a bajar. */
+[data-framed] { --sans: "Archivo Frame", Archivo, "Helvetica Neue", Arial, sans-serif; }
 
 * { box-sizing: border-box; }
 /* Sin esto, el `display` de una clase le gana al atributo `hidden`. */
 [hidden] { display: none !important; }
 
-html { color-scheme: light; }
-
 body {
   margin: 0;
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--serif);
-  font-size: 18px;
-  line-height: 1.5;
-  font-variant-numeric: lining-nums tabular-nums;
+  font: 400 17px/1.5 var(--sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
 }
-
-/* --- El rayado --------------------------------------------------------------------------- */
-.leaf {
-  position: relative;
-  display: grid;
-  grid-template-columns:
-    [full-start] minmax(40px, 1fr)
-    [text-start] minmax(0, 730px) [text-end]
-    64px
-    [margin-start] 310px [margin-end]
-    minmax(40px, 1fr) [full-end];
-  min-height: calc(100vh - var(--frame-bar, 0px));
-  align-content: start;
-  overflow: clip;
-}
-
-.band {
-  grid-column: full;
-  display: grid;
-  grid-template-columns: subgrid;
-}
-
-.ruled-column {
-  position: absolute;
-  inset-block: 0;
-  inset-inline: -16px;
-  border-inline: 1px solid var(--rule);
-  pointer-events: none;
-}
-.ruled-text { grid-column: text; }
-.ruled-margin { grid-column: margin; }
-
-/* --- Encabezado -------------------------------------------------------------------------- */
-header { padding-block: 18px 22px; row-gap: 14px; }
-.wordmark { grid-column: text; margin: 0; align-self: center; }
-.lang { grid-column: margin; justify-self: end; display: flex; gap: 14px; }
-.lang button {
-  border: 0;
-  padding: 4px 0;
-  background: none;
-  color: var(--ink-soft);
-}
-.lang button[aria-pressed="true"] { color: var(--ink); box-shadow: inset 0 -2px var(--ink); }
-
-.intro { grid-column: text; }
-h1 {
-  margin: 0 0 6px;
-  font-size: 46px;
-  font-weight: 400;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
+p { margin: 0; text-wrap: pretty; }
+ol { list-style: none; margin: 0; padding: 0; }
+a { color: inherit; text-underline-offset: 4px; }
+h1, h2 {
+  margin: 0;
+  font-weight: 620;
+  font-stretch: 112%;
+  letter-spacing: -0.022em;
+  line-height: 1.05;
   text-wrap: balance;
 }
-h2 { margin: 0 0 8px; font-size: 24px; font-weight: 400; line-height: 1.25; }
-p { margin: 0 0 12px; }
-.lead { margin: 0; max-width: 62ch; text-wrap: pretty; }
-.byline { display: flex; flex-wrap: wrap; gap: 2px 20px; margin: 10px 0 0; }
-.projects a { white-space: nowrap; } /* no se parten en el guion */
-.byline a, .about a { color: var(--lapis-ink); text-underline-offset: 3px; }
-
-/* Con la barra del portfolio arriba (frame.js), lo que ella ya tiene no se repite. */
-[data-framed] :is(.wordmark, .lang, .byline) { display: none; }
-
+h2 { font-size: clamp(24px, 2.2vw, 32px); }
+button, input, output { font: inherit; color: inherit; }
 fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 legend { padding: 0; }
-.books { grid-column: margin; align-self: end; }
-.books legend { margin-bottom: 4px; color: var(--ink-soft); }
-.books label { display: flex; align-items: baseline; gap: 10px; padding-block: 3px; cursor: pointer; }
-.books input { accent-color: var(--ink); margin: 0; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 6px; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-/* --- La hoja y las apuestas ---------------------------------------------------------------- */
-.sheet {
-  min-height: calc(var(--line) * 10);
-  /* Los pinchazos del borde y los renglones que salen de ellos, de lado a lado. */
-  background-image:
-    radial-gradient(circle at 12px calc(var(--line) - 8px), var(--ink-soft) 1.4px, transparent 2px),
-    linear-gradient(to bottom, transparent calc(var(--line) - 9px), var(--rule) calc(var(--line) - 9px), var(--rule) calc(var(--line) - 8px), transparent calc(var(--line) - 8px));
-  background-size: 100% var(--line);
-  border-block: 1px solid var(--rule);
+/* --- La sala: el encabezado --------------------------------------------------------------- */
+header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  gap: 14px var(--gap);
+  padding: clamp(16px, 3.6vh, 38px) var(--side) clamp(18px, 3vh, 30px);
 }
+h1 { font-size: clamp(33px, 4.6vw, 62px); }
+.lead { max-width: 50ch; justify-self: end; color: var(--foam-soft); }
+.masthead { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; }
+.wordmark { font-size: 18px; font-weight: 680; font-stretch: 112%; letter-spacing: -0.01em; }
+.byline { display: flex; flex-wrap: wrap; gap: 0 20px; margin-right: auto; }
+.lang { display: flex; gap: 4px; margin-right: -10px; }
+.lang button { min-height: 44px; padding: 0 10px; border: 0; background: none; cursor: pointer; }
+.lang button[aria-pressed="true"] { text-decoration: underline 2px; text-underline-offset: 6px; }
+/* Con la barra del portfolio arriba (frame.js), lo que ella ya tiene no se repite. */
+[data-framed] .masthead { display: none; }
 
-.writing { grid-column: text; display: grid; position: relative; }
+/* --- Los señaladores: de qué novela es la hoja ---------------------------------------------- */
+main { display: block; }
+.books { display: flex; gap: 6px; margin-inline: var(--side); padding-left: var(--inside); }
+.books label {
+  position: relative;
+  padding: 11px 18px;
+  border-radius: 9px 9px 0 0;
+  background: color-mix(in srgb, #000 24%, var(--room));
+  line-height: 1.35;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.books b { font-weight: 640; }
+.books label:hover { background: color-mix(in srgb, #000 38%, var(--room)); }
+.books label:has(:checked) { background: var(--paper); color: var(--ink); }
+.books input { position: absolute; opacity: 0; }
+.books label:has(:focus-visible) { outline: 2px solid var(--foam); outline-offset: 3px; }
+
+/* --- La hoja ------------------------------------------------------------------------------- */
+.leaf {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template:
+    "writing bets"
+    "notes   knob"
+    "looked  heads" / minmax(0, 1fr) var(--margin);
+  column-gap: var(--gap);
+  margin-inline: var(--side);
+  padding: 12px var(--inside) 0;
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+}
+/* Las dos columnas, de punta a punta de la hoja. */
+.leaf::before, .leaf::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  border-inline: 1px solid var(--rule);
+}
+.leaf::before { left: calc(var(--inside) - 12px); right: calc(var(--inside) + var(--margin) + var(--gap) - 12px); }
+.leaf::after { right: calc(var(--inside) - 12px); width: calc(var(--margin) + 24px); }
+
+/* Los renglones van de borde a borde, y a la izquierda está el pinchazo del que sale cada uno. */
+.writing { grid-area: writing; }
+.sheet { position: relative; display: grid; }
+.sheet::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  left: calc(var(--inside) * -1);
+  width: calc(100% + var(--inside) * 2 + var(--gap) + var(--margin));
+  background-image:
+    radial-gradient(circle at 9px calc(var(--line) - 10px), var(--ink-soft) 1.3px, transparent 1.9px),
+    linear-gradient(to bottom, transparent calc(var(--line) - 11px), var(--rule) calc(var(--line) - 11px), var(--rule) calc(var(--line) - 10px), transparent calc(var(--line) - 10px));
+  background-size: 100% var(--line);
+}
 .mirror,
-.writing textarea {
+.sheet textarea {
   grid-area: 1 / 1;
   margin: 0;
   padding: 0;
   width: 100%;
   border: 0;
-  font: 400 var(--text-size) / var(--line) var(--serif);
+  border-radius: 0;
+  font: 400 var(--text-size) / var(--line) var(--print);
   /* Cada letra del espejo va en su propia etiqueta: sin esto, el campo de texto juntaría pares
      de letras (como "fi") y las dos capas se correrían. */
   font-kerning: none;
@@ -137,9 +184,9 @@ legend { padding: 0; }
   overflow-wrap: break-word;
   tab-size: 4;
 }
-.writing textarea {
+.mirror { min-height: calc(var(--line) * 10); padding-bottom: calc(var(--line) * var(--hanging, 4)); }
+.sheet textarea {
   height: 100%;
-  min-height: calc(var(--line) * 10);
   resize: none;
   overflow: hidden;
   background: transparent;
@@ -148,19 +195,19 @@ legend { padding: 0; }
 }
 /* Con el foco en la hoja, la línea del margen izquierdo se pinta (y el cursor es rojo): un
    recuadro entero taparía el rayado. */
-.writing textarea:focus-visible { outline: none; }
-.writing::before {
+.sheet textarea:focus-visible { outline: none; }
+.sheet::after {
   content: "";
   position: absolute;
   inset-block: 0;
-  left: -17px;
+  left: -13px;
   width: 3px;
 }
-.writing:has(textarea:focus-visible)::before { background: var(--lapis); }
-.writing textarea::selection { background: rgb(31 106 168 / 0.28); }
+.sheet:has(textarea:focus-visible)::after { background: var(--lapis); }
+.sheet textarea::selection { background: rgb(31 106 168 / 0.28); }
 
 .mirror .by-model { color: var(--lapis-ink); }
-.mirror .forgotten { opacity: 0.6; }
+.mirror .forgotten { opacity: 0.74; } /* más clara, pero que todavía se lea */
 .mirror .copied {
   text-decoration: underline 2px var(--ochre);
   text-underline-offset: 7px;
@@ -169,13 +216,38 @@ legend { padding: 0; }
 .mirror .unknown { color: #fff; background: var(--rubric); }
 .mirror .drawn { color: var(--rubric); }
 
-.bets { grid-column: margin; position: relative; }
-.bets h2 { margin: 0; font-size: 20px; line-height: var(--line); }
-.bets ol { list-style: none; margin: 0; padding: 0; }
+/* Las letras que cuelgan: las candidatas, una por renglón desde donde termina el texto. No ocupan
+   lugar (van flotando en el papel vacío de abajo), así que nunca mueven un renglón. El centro del
+   renglón es el centro de la letra de la que cuelgan: desde ahí se cuenta. */
+.mirror :is(.tip, .drawn) { position: relative; }
+.hanging {
+  position: absolute;
+  left: 0;
+  top: calc(50% - var(--line) / 2);
+  width: max-content;
+  color: var(--lapis);
+  line-height: var(--line);
+  pointer-events: none;
+}
+.drawn .hanging { top: calc(50% + var(--line) / 2); }
+.hanging > span { display: block; height: var(--line); }
+.hanging .blank { /* un espacio no se ve: se dibuja el huequito */
+  display: inline-block;
+  width: 0.5em;
+  height: 0.2em;
+  border: solid currentColor;
+  border-width: 0 2px 2px;
+}
+
+/* --- Las apuestas, en el margen: una por renglón --------------------------------------------- */
+.bets { grid-area: bets; }
+.bets h2 { font-size: 18px; font-weight: 600; font-stretch: 104%; letter-spacing: -0.01em; line-height: calc(var(--line) + 6px); }
+.bets h2 { height: var(--line); }
 .bets li { position: relative; height: var(--line); }
 .bet {
   display: grid;
-  grid-template-columns: 58px 1fr 54px;
+  grid-template-columns: 62px 1fr 52px;
+  column-gap: 10px;
   align-items: center;
   width: 100%;
   height: var(--line);
@@ -186,11 +258,11 @@ legend { padding: 0; }
 }
 button.bet { cursor: pointer; }
 button.bet:disabled { cursor: default; color: inherit; }
-button.bet:enabled:hover :is(.bet-letter, .bet-chance) { color: var(--lapis); }
-.bet-letter { font-size: var(--text-size); line-height: var(--line); white-space: nowrap; }
-.bet-letter.word { font-size: 18px; font-style: italic; }
-.bet-others { grid-template-columns: 1fr 54px; }
-.bet-others .bet-letter { font-size: 18px; color: var(--ink-soft); }
+button.bet:enabled:hover { background: linear-gradient(var(--paper-dark), var(--paper-dark)) 0 3px / 100% calc(100% - 13px) no-repeat; }
+.bet-letter { font: 400 var(--text-size) / var(--line) var(--print); white-space: nowrap; }
+.bet-letter.word { font: 500 16px / var(--line) var(--sans); }
+.bet-others { grid-template-columns: 1fr 52px; }
+.bet-others .bet-letter { font: 400 16px / var(--line) var(--sans); color: var(--ink-soft); }
 .bet-bar { display: block; height: 14px; }
 .bet-bar i {
   display: block;
@@ -199,7 +271,7 @@ button.bet:enabled:hover :is(.bet-letter, .bet-chance) { color: var(--lapis); }
   border-radius: 0 4px 4px 0;
   background: var(--lapis);
 }
-.bet-chance { text-align: right; }
+.bet-chance { text-align: right; font-weight: 500; }
 /* La manito de los márgenes medievales: señala la letra que salió en el sorteo. */
 .drawn-row::before {
   content: "\261E";
@@ -211,136 +283,185 @@ button.bet:enabled:hover :is(.bet-letter, .bet-chance) { color: var(--lapis); }
 }
 .drawn-row .bet-letter { color: var(--rubric); }
 .drawn-row .bet-bar i { background: var(--rubric); }
-.bets-message { margin: 0; line-height: var(--line); }
-.bets-message:empty { display: none; }
+/* Los carteles vacíos no ocupan lugar, pero siguen ahí: un lector de pantalla solo avisa de lo que
+   cambia en un lugar que ya estaba. */
+.bets-message:not(:empty) { padding-top: 10px; }
+.draw-note { min-height: 24px; padding-top: 6px; line-height: 1.4; }
 
-/* --- Botones y perilla --------------------------------------------------------------------- */
-button { font: inherit; color: inherit; }
-.actions { display: flex; flex-wrap: wrap; gap: 10px 12px; margin-bottom: 14px; }
-.actions button, #play {
-  padding: 8px 18px 9px;
-  border: 1px solid var(--ink);
-  border-radius: 2px;
-  background: var(--paper);
+/* --- Botones y perillas ---------------------------------------------------------------------- */
+.button {
+  display: inline-block;
+  padding: 13px 20px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--room);
+  color: var(--foam);
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.2;
+  text-decoration: none;
   cursor: pointer;
+  transition: background 0.2s;
 }
-.actions button:hover:not(:disabled), #play:hover { background: #ebe1cd; }
-.actions button.ink { background: var(--ink); color: var(--paper); min-width: 9.5em; }
-.actions button.ink:hover:not(:disabled) { background: #453325; }
-.actions button.plain { border-color: transparent; text-decoration: underline 1px; text-underline-offset: 4px; }
-.actions button:disabled { opacity: 0.45; cursor: default; }
-:focus-visible { outline: 2px solid var(--lapis); outline-offset: 3px; }
+.button:hover { background: color-mix(in srgb, #000 26%, var(--room)); }
+.button.line { background: none; color: inherit; box-shadow: inset 0 0 0 1.5px currentColor; }
+.button.line:hover { background: color-mix(in srgb, currentColor 11%, transparent); }
+.button.plain { padding-inline: 12px; background: none; color: inherit; }
+.button.plain:hover { text-decoration: underline 2px; text-underline-offset: 6px; }
+.button:disabled { opacity: 0.45; cursor: default; }
+.button:disabled:hover { text-decoration: none; }
 
-.desk { padding-block: 20px 34px; }
-.desk-text { grid-column: text; }
-.desk-margin { grid-column: margin; }
-.waiting { margin-bottom: 10px; max-width: 66ch; }
+/* Pegados al pie de la pantalla mientras la hoja no entre entera, o crezca escribiendo: "Frenar"
+   siempre queda a mano. El margen tapa el rayado de la columna, sin pisar sus bordes. */
+.actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-inline: -11px;
+  padding: 16px 11px 14px;
+  background: linear-gradient(transparent, var(--paper) 14px);
+}
+#keep-going { min-width: 9.4em; }
+.waiting { flex: 1 0 100%; }
 .waiting:empty { display: none; }
-.note { margin: 0 0 8px; color: var(--ink-soft); font-size: 17px; max-width: 66ch; }
-.note:empty { display: none; }
+.notes { grid-area: notes; padding-bottom: 34px; }
+.note { max-width: 62ch; color: var(--ink-soft); font-size: 16px; line-height: 1.45; }
+.note + .note:not(:empty) { margin-top: 8px; }
 .note .key-copied { text-decoration: underline 2px var(--ochre); text-underline-offset: 4px; color: var(--ink); }
-.draw-note { min-height: 1.5em; margin-bottom: 10px; }
-.knob label { display: flex; justify-content: space-between; }
-.knob-ends { display: flex; justify-content: space-between; margin: 0; color: var(--ink-soft); font-size: 16px; }
+
+.knob { grid-area: knob; padding-bottom: 34px; }
+.knob label { display: flex; justify-content: space-between; font-weight: 600; }
+.knob-ends { display: flex; justify-content: space-between; gap: 12px; color: var(--ink-soft); font-size: 15px; line-height: 1.3; }
 
 input[type="range"] {
   appearance: none;
   display: block;
   width: 100%;
-  height: 28px;
+  height: 32px;
   margin: 0;
-  background: linear-gradient(var(--ink), var(--ink)) center / 100% 1px no-repeat;
+  background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat;
   cursor: pointer;
 }
-input[type="range"]::-webkit-slider-thumb {
-  appearance: none;
-  width: 12px;
-  height: 26px;
-  border: 0;
-  border-radius: 2px;
-  background: var(--ink);
-}
-input[type="range"]::-moz-range-thumb {
-  width: 12px;
-  height: 26px;
-  border: 0;
-  border-radius: 2px;
-  background: var(--ink);
-}
+input[type="range"]::-webkit-slider-thumb { appearance: none; width: 14px; height: 28px; border: 0; border-radius: 4px; background: currentColor; }
+input[type="range"]::-moz-range-thumb { width: 14px; height: 28px; border: 0; border-radius: 4px; background: currentColor; }
 
-/* --- A dónde miró -------------------------------------------------------------------------- */
-.looked { padding-block: 0 48px; }
-.looked-text { grid-column: text; max-width: 64ch; }
-.most-label { margin-bottom: 4px; }
-.most { list-style: none; margin: 0; padding: 0; }
-.most li { display: grid; grid-template-columns: 13ch 1fr; align-items: baseline; padding-block: 2px; }
-.most .around { white-space: pre; font-size: 20px; text-align: left; color: var(--ink-soft); }
-.most .around b { font-weight: 400; color: var(--ink); background: rgb(31 106 168 / 0.5); }
+/* --- A dónde miró, al pie de la hoja ---------------------------------------------------------- */
+.looked { grid-area: looked; padding-block: 34px 44px; border-top: 1px solid var(--rule); }
+.looked > p { max-width: 58ch; margin-top: 10px; }
+.looked .most-label { margin-top: 18px; font-weight: 600; }
+.most { margin-top: 4px; }
+.most li { display: grid; grid-template-columns: 6.4em 1fr; align-items: baseline; font-size: 24px; line-height: 36px; }
+.most .around { font-family: var(--print); font-kerning: none; font-variant-ligatures: none; white-space: pre; color: var(--ink-soft); }
+.most .around b { font-weight: 400; color: var(--ink); background: rgb(31 106 168 / 0.42); }
+.most .around + span { font-size: 17px; }
 
-.heads { grid-column: margin; }
-.heads legend { margin-bottom: 8px; font-size: 24px; line-height: 1.25; }
-.all-heads { display: inline-block; margin-bottom: 10px; cursor: pointer; }
-.head-grid { display: grid; grid-template-columns: auto repeat(var(--heads, 6), 30px); gap: 4px; align-items: center; justify-content: start; }
-.head-grid .row-name, .head-grid .column-name { color: var(--ink-soft); font-size: 16px; }
-.head-grid .row-name { padding-right: 10px; }
+.heads { grid-area: heads; padding-block: 34px 44px; border-top: 1px solid var(--rule); }
+.heads legend { float: left; width: 100%; margin-bottom: 14px; font-size: clamp(24px, 2.2vw, 32px); font-weight: 620; font-stretch: 112%; letter-spacing: -0.022em; line-height: 1.05; }
+.heads legend + * { clear: both; }
+.all-heads { display: inline-block; margin-bottom: 12px; cursor: pointer; }
+.head-grid { display: grid; grid-template-columns: auto repeat(var(--heads, 6), minmax(0, 36px)); gap: 5px; align-items: center; justify-content: start; }
+.head-grid .row-name, .head-grid .column-name { color: var(--ink-soft); font-size: 15px; line-height: 1.2; }
+.head-grid .row-name { padding-right: 8px; }
 .head-grid .column-name { text-align: center; }
 .heads input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .heads label { position: relative; }
-.head-grid label span, .all-heads span { display: block; border: 1px solid var(--ink-soft); border-radius: 2px; }
-.head-grid label span { width: 30px; height: 26px; cursor: pointer; }
-.all-heads span { padding: 3px 12px 4px; }
-.heads label:hover span { background: #ebe1cd; }
-.heads input:checked + span { background: var(--lapis); border-color: var(--lapis); color: #fff; }
+.heads label span { display: block; border-radius: 6px; box-shadow: inset 0 0 0 1.5px var(--ink-soft); transition: background 0.2s; }
+.head-grid label span { height: 32px; cursor: pointer; }
+.all-heads span { padding: 8px 16px; font-weight: 500; line-height: 1.3; }
+.heads label:hover span { background: var(--paper-dark); }
+.heads input:checked + span { background: var(--lapis); box-shadow: none; color: #fff; }
 .heads input:focus-visible + span { outline: 2px solid var(--lapis); outline-offset: 2px; }
-.heads .note { margin-top: 10px; }
+.heads .note { margin-top: 12px; }
 
-/* --- Aprendiendo a escribir ------------------------------------------------------------------ */
-.learning, .about { padding-block: 34px 44px; border-top: 1px solid var(--rule); }
-.learning-text, .about-text { grid-column: text; }
-.learning-text > p:not(.draft), .about-text p { max-width: 64ch; text-wrap: pretty; }
+/* --- Aprendiendo a escribir: otra hoja, y su perilla en la sala --------------------------------- */
+.learning, .about { padding: clamp(48px, 9vh, 92px) var(--side) 0; }
+.learning { display: grid; grid-template: "text text" "draft knob" / minmax(0, 1fr) var(--margin); gap: 26px var(--gap); }
+.learning-text { grid-area: text; }
+.learning-text p { max-width: 62ch; margin-top: 12px; color: var(--foam-soft); }
 .draft {
-  min-height: calc(36px * 7);
-  margin: 18px 0 0;
-  font-size: 24px;
-  line-height: 36px;
+  --line: 40px;
+  grid-area: draft;
+  min-height: calc(var(--line) * 8 + 10px);
+  padding: 0 var(--inside) 10px;
+  border-radius: 4px;
+  background: linear-gradient(to bottom, transparent calc(var(--line) - 9px), var(--rule) calc(var(--line) - 9px), var(--rule) calc(var(--line) - 8px), transparent calc(var(--line) - 8px)) 0 0 / 100% var(--line) var(--paper);
+  color: var(--ink);
+  font: 400 26px / var(--line) var(--print);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  text-wrap: wrap;
 }
 .draft .by-model { color: var(--lapis-ink); }
-.learning-margin { grid-column: margin; align-self: center; }
-.draft-count { margin-bottom: 6px; min-height: 3em; }
-#play { margin: 10px 0 14px; }
+.learning-knob { grid-area: knob; align-self: center; }
+.draft-count { min-height: 3em; font-size: 20px; font-weight: 500; line-height: 1.35; }
+.learning input[type="range"] { margin-block: 6px 14px; }
+:is(.learning, .about) .note { margin-top: 14px; color: var(--foam-soft); }
+.learning .button { background: var(--foam); color: var(--room); }
+.learning .button:hover { background: var(--foam-soft); }
 
-.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* --- Qué es y qué no es ------------------------------------------------------------------------- */
+.about { display: grid; grid-template-columns: 1fr 1.45fr; gap: 20px var(--gap); padding-bottom: clamp(48px, 9vh, 92px); }
+.about p { max-width: 62ch; font-size: 18px; line-height: 1.55; }
+.about p + p { margin-top: 14px; }
+.about .ways-out { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
 
-/* --- Pantallas angostas: una sola columna, el margen pasa abajo del texto --------------------- */
-@media (max-width: 1080px) {
-  .leaf {
-    grid-template-columns:
-      [full-start] minmax(28px, 1fr)
-      [text-start margin-start] minmax(0, 680px) [text-end margin-end]
-      minmax(20px, 1fr) [full-end];
-  }
-  .ruled-margin { display: none; }
-  .ruled-column { inset-inline: -10px; }
-  .writing::before { left: -11px; }
-  .wordmark, .lang { grid-row: 1; }
-  .lang { justify-self: end; }
-  .sheet, .writing textarea { min-height: calc(var(--line) * 4); }
-  .bets { padding-top: var(--line); }
+/* --- Compu de pantalla baja: que la hoja y sus botones entren juntos ------------------------------ */
+@media (max-height: 860px) and (min-width: 961px) {
+  :root { --line: 42px; --text-size: 30px; }
+}
+
+/* Las letras al azar de antes de aprender no tienen dónde cortarse y ocupan más renglones: con lugar
+   para ellas desde el principio, la página no salta al pasar de un momento a otro. */
+@media (max-width: 1119px) {
+  .draft { min-height: calc(var(--line) * 10 + 10px); }
+}
+
+/* --- Una sola columna: los botones quedan pegados al texto y las apuestas van después --------------- */
+@media (max-width: 960px) {
+  :root { --side: clamp(10px, 3vw, 36px); --inside: clamp(16px, 4vw, 34px); }
+  header { grid-template-columns: 1fr; padding-inline: calc(var(--side) + 6px); }
+  .lead { justify-self: start; }
+  .leaf { grid-template: "writing" "notes" "bets" "knob" "looked" "heads" / minmax(0, 1fr); }
+  .leaf::before { right: calc(var(--inside) - 12px); }
+  .leaf::after { display: none; }
+  .sheet::before { width: calc(100% + var(--inside) * 2); }
+  .mirror { min-height: calc(var(--line) * 5); }
+  .notes { padding-bottom: 14px; }
+  .bets { padding-top: 6px; }
   .drawn-row::before { left: auto; right: 58px; transform: scaleX(-1); }
-  .desk-margin, .heads, .learning-margin { margin-top: 24px; }
+  .heads { padding-top: 0; border-top: 0; }
+  .looked { padding-bottom: 30px; }
+  .learning { grid-template: "text" "draft" "knob" / minmax(0, 1fr); }
+  .about { grid-template-columns: 1fr; }
+  .learning-text, .learning-knob, .about > * { padding-inline: 6px; }
 }
 
 @media (max-width: 560px) {
-  :root { --line: 38px; --text-size: 24px; }
-  body { font-size: 17px; }
-  h1 { font-size: 36px; }
-  .actions button { flex: 1 1 auto; }
-  .actions button.plain { flex: 0 1 auto; }
-  .draft { font-size: 20px; line-height: 31px; min-height: calc(31px * 9); }
+  :root { --line: 40px; --text-size: 27px; scroll-padding-bottom: 130px; }
+  header { gap: 10px; }
+  .lead { font-size: 16px; line-height: 1.42; }
+  .books { padding-left: 0; }
+  .leaf { border-radius: 0 0 4px 4px; }
+  .lang { margin-left: -10px; }
+  .books label { flex: 1 1 0; padding: 9px 14px; font-size: 15px; line-height: 1.3; }
+  .books b { display: block; }
+  [data-busy] :is(#one-more, #reset) { display: none; } /* escribiendo, alcanza con frenar */
+  .actions .button { flex: 1 1 auto; padding-inline: 12px; text-align: center; }
+  #keep-going { min-width: 0; }
+  .actions .button.plain { flex: 0 1 auto; padding-block: 9px; }
+  .draft { --line: 34px; min-height: calc(var(--line) * 11 + 10px); font-size: 22px; }
 }
 
+/* --- Movimiento: una sola entrada, la hoja se raya antes de escribir --------------------------------- */
 @media (prefers-reduced-motion: no-preference) {
   .bet-bar i { transition: width 90ms linear; }
+  .sheet::before { animation: rule-lines 0.9s var(--ease) backwards; }
+  .leaf::before, .leaf::after { animation: rule-columns 0.7s 0.25s var(--ease) backwards; }
+  .hanging.fresh > span { animation: hang 0.32s var(--ease) backwards; animation-delay: calc(var(--row) * 35ms); }
 }
+@keyframes rule-lines { from { clip-path: inset(0 100% 0 0); } }
+@keyframes rule-columns { from { clip-path: inset(0 0 100% 0); } }
+@keyframes hang { from { translate: 0 -0.5em; opacity: 0; } }

@@ -259,6 +259,18 @@ def test_sharing_the_link_shows_a_picture(tmp_path, visit, monkeypatch):
     assert (tmp_path / "page" / "preview.png").read_bytes() == b"png"
 
 
+def test_the_published_page_wears_the_frame_of_the_portfolio(tmp_path, visit):
+    # /frame.js lo publica el portfolio, en el mismo dominio: la barra de arriba y la espera. Va
+    # primero, para que la barra aparezca con la página. En la compu no está, y no hace falta.
+    site = "https://lucas-arce6.github.io/quixote-gpt"
+    index = build_page.build_page(RENDER, tmp_path / "page", visit, site=site)
+    html = index.read_text(encoding="utf-8")
+    frame = '<script src="/frame.js" data-project="quixote-gpt"></script>'
+    assert html[html.index("<body>") :].splitlines()[1].strip() == frame
+    plain = build_page.build_page(RENDER, tmp_path / "sola", visit).read_text(encoding="utf-8")
+    assert "/frame.js" not in plain and "/frame.js" not in INDEX
+
+
 def test_page_never_overwrites_a_folder_with_things(tmp_path, visit):
     (tmp_path / "page").mkdir()
     (tmp_path / "page" / "importante.txt").write_text("no me borres")
@@ -323,6 +335,23 @@ def test_every_request_goes_to_the_api_address():
     assert len(calls) >= 3, "no encontré los fetch en app.js"
     for argument in calls:
         assert argument.strip().startswith("`${API}") or argument == '"first-visit.json"', argument
+
+
+def test_the_page_talks_to_the_frame():
+    # La barra cambia el idioma, y un link del portfolio puede pedirlo (?lang=es).
+    assert 'addEventListener("demo:lang", (event) => chooseLanguage(event.detail));' in APP_JS
+    asked = APP_JS[APP_JS.index("function pickLanguage") :].split("\n}\n")[0]
+    assert asked.index('get("lang")') < asked.index("LANG_KEY")
+    # La página ya abre con la primera visita guardada: para la espera alcanza con un renglón.
+    assert 'demoFrame?.wait($("waiting"), "server", { film: false })' in APP_JS
+    css = (STATIC / "styles.css").read_text(encoding="utf-8")
+    assert "[data-framed] :is(.wordmark, .lang, .byline)" in css
+
+
+def test_the_page_opens_the_novel_of_its_language():
+    # Quien llega en castellano ve el Quijote en castellano; el otro queda a un click.
+    opened = APP_JS[APP_JS.index("function open(info)") :].split("\n}\n")[0]
+    assert "info.books.find((book) => book.language === lang) ?? info.books[0]" in opened
 
 
 def test_every_element_app_js_uses_is_on_the_page():

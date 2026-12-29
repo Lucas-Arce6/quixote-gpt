@@ -45,6 +45,9 @@ from minigpt.origin import check_origin
 
 PREVIEW = Path(__file__).resolve().parent / "docs" / "media" / "preview.png"
 EMPTY_API = '<meta name="quixote-gpt-api" content="">'
+# La barra de arriba y la pantalla de espera: las publica el portfolio (Lucas-Arce6.github.io) en el
+# mismo dominio que esta página. Si el archivo no está, la página anda igual, con su encabezado.
+FRAME = '<script src="/frame.js" data-project="quixote-gpt"></script>'
 TITLE = "quixote-gpt: which letter comes next?"
 SUMMARY = (
     "A small GPT written from scratch that learned to write from Don Quixote. "
@@ -64,8 +67,9 @@ def build_page(
     """Arma la página en `out` y devuelve su index.html.
 
     `site` es la dirección donde va a quedar publicada: con ella se suman las etiquetas que usan
-    LinkedIn y compañía para mostrar la imagen y el título cuando alguien comparte el link. `out`
-    tiene que estar vacía o no existir: así nunca pisa una carpeta con otras cosas.
+    LinkedIn y compañía para mostrar la imagen y el título cuando alguien comparte el link, y la
+    barra del portfolio. `out` tiene que estar vacía o no existir: así nunca pisa una carpeta con
+    otras cosas.
     """
     api = check_origin(api)
     page = (static / "index.html").read_text(encoding="utf-8")
@@ -78,6 +82,7 @@ def build_page(
     if site is not None:
         tags += share_tags(site.rstrip("/"))
         shutil.copyfile(PREVIEW, out / "preview.png")
+        page = page.replace("<body>", f"<body>\n  {FRAME}", 1)
     index = out / "index.html"
     index.write_text(page.replace(EMPTY_API, "\n  ".join(tags)), encoding="utf-8")
     (out / "first-visit.json").write_text(json.dumps(visit, ensure_ascii=False), encoding="utf-8")
